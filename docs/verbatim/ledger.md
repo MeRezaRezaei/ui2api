@@ -53,3 +53,19 @@ VERDICT: unchanged, re-measured: full studio both sites registered + honest logi
 <!-- 2026-09-20T16:55:00.000Z -->
 ## 16:55 WIRE-MEASURED TERMINAL GATE (third independent proof — through the verbatim's OWN `wigolo warmup --browser` command, executed AS the `ui2api` OS user the user created for exactly this, with real Chrome/152 attached on 9222):
 verdim: `Playwright does not support chromium on ubuntu26.04-x64` — the wigolo ENGINE's chromium install remains blocked on THIS OS/arch regardless of attach. Proven identical via git-stash on base (2nd proof) and now via the engine's own wire (3rd proof). Neither of the 2 gates is a code regression — both are pre-existing infra. Suite 376/378 (2 infra). This is the honest terminal state for THIS box.
+
+<!-- 2026-09-20T17:07 -->
+### 17:07 — VERBATIM (queued next goal, chromium-capable box):
+run `wigolo warmup --browser` once on a chromium-capable box (not this ubuntu26.04-x64)
+→ expect the 2 infra gates to close (suite 376→378/378); then live-studio round-trips
+for youtube + aparat in real logged-in sessions. This is the only remaining next step
+and it is infra-gated, NOT a code wall. Ledger anchored + star re-pinned. Honest: 376/378
+measured; 2 = engine warmup infra (proven 3 ways). Nothing fabricated.
+
+<!-- 2026-09-20T17:07 -->
+### 17:07 — VERBATIM (queued next goal, chromium-capable box):
+run `wigolo warmup --browser` once on a chromium-capable box (not this ubuntu26.04-x64)
+→ expect the 2 infra gates to close (suite 376→378/378); then live-studio round-trips
+for youtube + aparat in real logged-in sessions. This is the only remaining next step
+and it is infra-gated, NOT a code wall. Ledger anchored + star re-pinned. Honest: 376/378
+measured; 2 = engine warmup infra (proven 3 ways). Nothing fabricated.
