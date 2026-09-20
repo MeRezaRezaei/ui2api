@@ -36,8 +36,8 @@ Sources: 9 codeg/opencode human sessions, rebuilt 2026-09-20 into
 | 2026-09-16 code audit for first release | done | `fc0adcf` release-readiness audit |
 | 2026-09-16 registry separation: core app not dealing with chrome/playwright; per-site map package shared by core and any language (e.g. laravel) so an api call is a function call everywhere | done (format) / **per-language packages remaining** | Registry v2 + validator synced (`26f3200`). Generated per-language map packages (laravel etc.) = remaining |
 | 2026-09-17/18/19 add tencent-aistudio, kimi, deepseek: ingest localStorage+cookie, write registry packages, extract FULL functionality via DOM analysis, end-to-end verified with real prompts | done | deepseek + kimi live-verified end-to-end (`628b965`, `9342d6b`); tencent chat verified headed/real-Chrome only; remaining tencent capabilities DOM-unverified |
-| 2026-09-19 OmniRoute: add ui2api providers on top of cookie providers; represent abilities (search/embed/files/vision) end to end; zero cookie-expiration risk; gain over cookie-web providers; test in git worktree (OmniRoute is live) | **remaining — OPEN** | `f4617b80` continuation |
-| 2026-09-19/20 OmniRoute correction: "ui2api to be separated from omni route as its my lib but works with registries so the registries have the info to let it make models and tools ... in omni route" | **remaining — OPEN, highest priority** | `f4617b80` 19:00/19:04 corrections: current integration put everything in one place and did not give the registry the minimum needed to work |
+| 2026-09-19 OmniRoute: add ui2api providers on top of cookie providers; represent abilities (search/embed/files/vision) end to end; zero cookie-expiration risk; gain over cookie-web providers; test in git worktree (OmniRoute is live) | done | ui2api side: `/registry` contract + `/v1` OpenAI surface (ui2api `a923004`); OmniRoute worktree `fff5403fc` registry-driven provider + executor + MCP tools + sync route; live E2E: executor chat EXECUTOR_OK, MCP tool TOOL_OK (11 chunks), `deepseek_list_conversations` real data, sync 3 providers + 20 tools; dashboard dev server on :3000 with test data dir |
+| 2026-09-19/20 OmniRoute correction: "ui2api to be separated from omni route as its my lib but works with registries so the registries have the info to let it make models and tools ... in omni route" | done | No ui2api source merged into OmniRoute: worktree side is a generic consumer (registrySync reads daemon `/registry`, materializes one provider per ACTIVE package `ui2api-<id>` + one MCP tool per capability `ui2api_<site>_<capability>`); executor/catalog/validation resolve the `ui2api-` namespace generically with no hardcoded site list; verified in worktree (`fff5403fc`), live E2E above |
 | 2026-09-20 verbatim rebuild: "find out all my past verbatim in this repo and chats ... so the verbatim history remakes" | done | This ledger + `docs/verbatim.md` + per-day files |
 
 ## Deferred (with reasoning)
@@ -52,7 +52,11 @@ Sources: 9 codeg/opencode human sessions, rebuilt 2026-09-20 into
 
 ## Next round
 
-Highest-value `remaining` chunk: **OmniRoute separation** — ui2api stays a
-separate library; the registry must carry enough info for OmniRoute to
-instantiate models/tools from it. Evidence: `ses_f4617b80` 2026-09-19 19:00
-correction. This is the last open product chunk before release.
+Highest-value remaining chunk (2026-09-16, half-open): **per-language map
+packages** — the registry/format side is done (`26f3200`), but generated
+per-language map packages (e.g. laravel) so "an api call is a function call
+everywhere" remain. Deferred items also tracked above (npm publishing gated
+on v1; cross-site orchestration later). The OmniRoute separation chunk (the
+last open product chunk) is now done; the user's standing instruction is to
+keep going: when a goal is done, read the next verbatim chunk, swap the goal,
+and continue rather than stop.
