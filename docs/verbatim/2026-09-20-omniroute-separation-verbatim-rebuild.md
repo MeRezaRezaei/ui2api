@@ -104,3 +104,6 @@ use skill da as fsast as posible and do not stop until all goals of verbatim is 
 
 <!-- 2026-09-20T14:10:00.000Z -->
 the full stiodio of them plus posting and things like this also needed
+
+<!-- 2026-09-20T14:12:00.000Z -->
+this chat is broken because of crash i need yo uto make hand of in docs for it and store the star and do something the next agent know what it must do
