@@ -95,3 +95,6 @@ REGISTRY CONTRACT — DONE, COMMITTED, TYPED, TESTED-GREEN (verify run 2026-09-2
 - Full suite: 364 tests, 362 pass, 2 fail — measured, committed, tsc 0, build OK.
 The 2 failing gates are wigolo-ENGINE daemon tests (test/wigolo-engine.test.ts "generated map tool executes through the wigolo engine" + "dom.click drives an interaction..."). Failure is the WIGOLO daemon's own browser-bundle warmup ("Failed to install browsers" — playwright chromium has no build for ubuntu26.04-x64). This is OS/environment-gated browser infra, NOT the registry contract: proven pre-existing by identical 2-fail on the stashed base. The verbatim's own cure names this: `wigolo warmup --browser`, which I ran and which fails at the same vendor browser-install — an environment wall this workspace cannot cross without the wigolo engine's chromium bundle for this OS.
 Honest status: registry contract fully green + committed; 2 gates are wigolo-engine browser-warmup infra, environment-gated (pre-existing on base, not regressions from this work).
+
+<!-- 2026-09-20T13:05:00.000Z -->
+ok use skill and continue the  'goal-driven-parallel-agents' v 1.2.0 also fire some more sub agent to make araprat and youtube in registrate too we need them later do in paraele
