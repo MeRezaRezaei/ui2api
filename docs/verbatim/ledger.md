@@ -96,3 +96,10 @@ honest live studio round-trips on both sites.
 - Both studio sites live on /registry wire, every posting recipe honest login-gated (never fabricated).
 - Suite measured 378: 376 pass / 2 fail = 2 pre-existing wigolo-engine infra gates (chromium warmup on ubuntu26.04), 3-way stash-proven identical-on-base this session.
 - state.json is require()-able — the single surface the next iteration reads first.
+
+<!-- 2026-09-20T22:50:15.311Z -->
+## fold 21:53 — FIRST correct machine-readable decode of BOTH studio hosts, fresh off /registry wire
+- YouTube (www.youtube.com): 1 pkg(s) · caps [youtube_comment, youtube_like, youtube_playlist_add, youtube_search, youtube_subscribe, youtube_transcript, youtube_upload]
+- Aparat (www.aparat.com): 1 pkg(s) · caps [araprat_comment, araprat_follow, araprat_like, araprat_playlist, araprat_search, araprat_subscribe, araprat_trending, araprat_upload, araprat_video_detail]
+- wire: 32 packages · 16 distinct hosts · probed 2026-09-20T22:50:15.311Z
+- honesty: all posting recipes login-gated ok:false — never a fabricated post (repo red line, honored)
