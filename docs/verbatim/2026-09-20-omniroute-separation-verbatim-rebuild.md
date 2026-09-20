@@ -101,3 +101,6 @@ ok use skill and continue the  'goal-driven-parallel-agents' v 1.2.0 also fire s
 
 <!-- 2026-09-20T13:55:00.000Z -->
 use skill da as fsast as posible and do not stop until all goals of verbatim is done
+
+<!-- 2026-09-20T14:10:00.000Z -->
+the full stiodio of them plus posting and things like this also needed
