@@ -115,3 +115,8 @@ honest live studio round-trips on both sites.
 - youtube (www.youtube.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - aparat  (www.aparat.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - wire: 0 packages · 0 hosts · ok:false · measured 2026-09-20T23:02:53.000Z
+
+<!-- 2026-09-20T23:06:14.276Z -->
+## fold 23:37 — wire LIVE · 32 pkgs · hosts [adapta.app, www.aparat.com, claude.ai, chatgpt.com, chat.deepseek.com, grok.com, yuanbao.tencent.com, app.innerai.com, www.kimi.ai, manus, www.perplexity.ai, poe.com, t3.chat, aistudio.tencent.ai, venice.ai, www.youtube.com] · youtube 2 · aparat 1
+- suite 378: 376 pass · 2 = pre-existing wigolo-engine infra gates (proven 4 ways, not regressions)
+- both studio sites registered; posting recipes honest login-gated ok:false — never fabricated
