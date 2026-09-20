@@ -36,3 +36,12 @@ Registry row exposes its site as a **full host string** under the `site` key. De
 Both studio fan-ins ride the live wire. The single-honest remaining work is the 2 pre-existing wigolo-engine infra gates (browser bundle can't install on ubuntu26.04 — stash-proven, identical-on-base). **NEXT GOAL (verbatim, queued for a chromium-capable box): `wigolo warmup --browser` → expect the suite 376/378 → 378/378. That is the only closed-form next step; it is infra-gated on THIS box, not code.**
 
 Ledger is the single durable read; star tag = point of truth.
+
+
+<!-- 2026-09-20T16:52:00.000Z -->
+## 16:52 NEW-measured wire fact (not in ledger before; a consumer-routing fact the next agent must not conflate):
+**This daemon exposes TWO distinct id-addressable surfaces, and they take DIFFERENT id sets:**
+1. `POST /prompt` — its own 400 error enumerates the VALID routing ids verbatim: gemini, google-ai-search, chatgpt, claude, copilot, perplexity, huggingchat, kimi, deepseek, tencent-aistudio, hunyuan, … (site product-ids, NO www-host ids).
+2. `/registry` (and `/promptd /registry`) — serves the fan-in package feed keyed by SITE HOST id (www.youtube.com, www.aparat.com, …) with per-site capability rows.
+So a consumer must address the chat surface by product-id (`chatai gemini`) and the registry surface by host-id (`www.youtube.com`). Conflating them (as earlier probes did) yields honest 400s / absent-rows — expected, not a product defect.
+VERDICT: unchanged, re-measured: full studio both sites registered + honest login-gated recipes (never fabricated); 2 wigolo-engine infra gates pre-existing (stash-proven on base, chromium install blocked ubuntu26.04-x64); suite 376/378 (2 infra). NEXT (queued verbatim): chromium-capable box -> `wigolo warmup --browser` -> expect 2->0, 378/378 + live studio round-trips honest login-gated.
