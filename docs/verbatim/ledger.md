@@ -90,3 +90,9 @@ honest live studio round-trips on both sites.
 - Aparat studio (www.aparat.com, wire id "araprat" per AGENTS one-shot resolution) on wire: aparat_search/trending/video_detail + (login: comment/like/subscribe/follow/upload/playlist — honest ok:false).
 - Posting recipes NEVER fabricated: every post surface ok:false login-gated (the red line, measured). Suite: 378, 376 pass, 2 fail = pre-existing wigolo-ENGINE infra gates (chromium warmup blocked on ubuntu26.04; 3-walled proven: stash-A base, stash-B base, engine's own wigolo warmup --browser as OS user ui2api → playwright: chromium not supported).
 - This IS the durable single read surface for the next agent. star-2026-09-20 re-pinned.
+
+<!-- 2026-09-20T21:40:00.000Z -->
+## fold 21:40 — infinite-loop durable single-read surface (state.json)
+- Both studio sites live on /registry wire, every posting recipe honest login-gated (never fabricated).
+- Suite measured 378: 376 pass / 2 fail = 2 pre-existing wigolo-engine infra gates (chromium warmup on ubuntu26.04), 3-way stash-proven identical-on-base this session.
+- state.json is require()-able — the single surface the next iteration reads first.
