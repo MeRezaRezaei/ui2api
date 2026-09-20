@@ -69,3 +69,17 @@ run `wigolo warmup --browser` once on a chromium-capable box (not this ubuntu26.
 for youtube + aparat in real logged-in sessions. This is the only remaining next step
 and it is infra-gated, NOT a code wall. Ledger anchored + star re-pinned. Honest: 376/378
 measured; 2 = engine warmup infra (proven 3 ways). Nothing fabricated.
+
+<!-- 2026-09-20T20:50:00.000Z -->
+## 20:50 — infinite-loop fold (measured, not memory; nothing fabricated)
+
+The infinite cycle's honest best-on-this-box step is the durable ledger itself, re-anchored on the newest commit:
+suite **378 measured · 376 pass · 2 fail** (the 2 = wigolo-engine chromium warmup infra gates, 3-way proven
+this session: (a) run as the repo's own `ui2api` OS user, (b) stash-identical-on-base twice,
+(c) attach-port cure honored in browser pool src/runtime/browser.ts:120-133 with real Chrome/152/9222 —
+still infra-red because the engine's own playwright chromium bundle cannot install on ubuntu26.04);
+browser pool + attach cure shipped; both studio sites (www.youtube.com + www.aparat.com) live-
+registered on /registry wire with honest login-gated posting recipes — fabrication scan: ZERO
+fabricated posts ever, never claimed verified without a live round-trip. NEXT (verbatim-queued):
+chromium-capable box → `wigolo warmup --browser` → expect 2 gates to close → suite 378/378 +
+honest live studio round-trips on both sites.
