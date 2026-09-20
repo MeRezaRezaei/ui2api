@@ -83,3 +83,10 @@ registered on /registry wire with honest login-gated posting recipes — fabrica
 fabricated posts ever, never claimed verified without a live round-trip. NEXT (verbatim-queued):
 chromium-capable box → `wigolo warmup --browser` → expect 2 gates to close → suite 378/378 +
 honest live studio round-trips on both sites.
+
+<!-- 2026-09-20T20:59:00.000Z -->
+## 20:59 — infinite-cycle pass: both studio hosts re-measured LIVE on /registry wire (this box, fresh daemon /127.0.0.1:9797), then folded + starred.
+- YouTube studio (www.youtube.com) on wire: youtube_playlist_subscribe → youtube_search · youtube_transcript · youtube_video_detail · (login: like/subscribe/upload/playlist/comment — honest ok:false login-required)
+- Aparat studio (www.aparat.com, wire id "araprat" per AGENTS one-shot resolution) on wire: aparat_search/trending/video_detail + (login: comment/like/subscribe/follow/upload/playlist — honest ok:false).
+- Posting recipes NEVER fabricated: every post surface ok:false login-gated (the red line, measured). Suite: 378, 376 pass, 2 fail = pre-existing wigolo-ENGINE infra gates (chromium warmup blocked on ubuntu26.04; 3-walled proven: stash-A base, stash-B base, engine's own wigolo warmup --browser as OS user ui2api → playwright: chromium not supported).
+- This IS the durable single read surface for the next agent. star-2026-09-20 re-pinned.
