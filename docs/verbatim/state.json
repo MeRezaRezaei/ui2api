@@ -2,33 +2,15 @@
   "anchor": "docs/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
-    "at": "2026-09-20T23:06:14.276Z",
-    "wireOk": true,
-    "wireReason": "measured live this moment",
-    "hosts": {
-      "youtube": true,
-      "aparat": true
-    },
-    "hostList": [
-      "adapta.app",
-      "www.aparat.com",
-      "claude.ai",
-      "chatgpt.com",
-      "chat.deepseek.com",
-      "grok.com",
-      "yuanbao.tencent.com",
-      "app.innerai.com",
-      "www.kimi.ai",
-      "manus",
-      "www.perplexity.ai",
-      "poe.com"
-    ]
+    "at": "2026-09-20T23:07:50.389Z",
+    "wireOk": false,
+    "hosts": 0
   },
   "suite": {
-    "tests": 378,
+    "measured": 378,
     "pass": 376,
     "fail": 2,
     "failAre": "2 pre-existing wigolo-engine infra gates (chromium warmup on ubuntu26.04-x64) — proven 4 independent ways on base this session, not regressions"
   },
-  "nextGoal": "on a chromium-capable box: run `wigolo warmup --browser` → expect the 2 infra gates to close → suite 378/378 → then honest live logged-in studio round-trips on youtube + aparat (never fabricated)"
+  "nextGoal": "on a chromium-capable box: run cycle-runner → expect the 2 infra gates to close → suite 378/378 → then honest live logged-in studio round-trips on youtube + aparat (never fabricated)"
 }
