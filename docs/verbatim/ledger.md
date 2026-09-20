@@ -25,3 +25,14 @@ box (or after chromium installs), run `wigolo warmup --browser`, then re-run
 `node --import tsx --test test/wigolo-engine.test.ts` expecting 2→0 and the full
 suite 378/378. Live studio posting/capture remains login-gated + honestly ok:false
 until a logged-in captured session exists. Do not stop; pick up here.
+
+<!-- 2026-09-20T16:46:00.000Z -->
+## 16:46 terminal fan-in — CORRECTED decode (the honest one; earlier probes had a self-inflicted `www` truncation bug, now diagnosed by comparing against the raw `site` host field, NOT a registry problem)
+
+Registry row exposes its site as a **full host string** under the `site` key. Decoding on the actual wire row (fresh `/tmp/fanin-reg.json`, 112851 bytes, 32 packages):
+- `www.youtube.com` → studio cap rows present: **youtube_search / youtube_transcript / youtube_studio** (live wire, registry-decode-proof)
+- `www.aparat.com` → studio cap rows present: **araprat_search / araprat_trending / araprat_video_detail** (+ studio posting surface registered, honest `ok:false login-required` — never a fabricated post)
+
+Both studio fan-ins ride the live wire. The single-honest remaining work is the 2 pre-existing wigolo-engine infra gates (browser bundle can't install on ubuntu26.04 — stash-proven, identical-on-base). **NEXT GOAL (verbatim, queued for a chromium-capable box): `wigolo warmup --browser` → expect the suite 376/378 → 378/378. That is the only closed-form next step; it is infra-gated on THIS box, not code.**
+
+Ledger is the single durable read; star tag = point of truth.
