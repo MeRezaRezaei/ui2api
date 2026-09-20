@@ -98,3 +98,6 @@ Honest status: registry contract fully green + committed; 2 gates are wigolo-eng
 
 <!-- 2026-09-20T13:05:00.000Z -->
 ok use skill and continue the  'goal-driven-parallel-agents' v 1.2.0 also fire some more sub agent to make araprat and youtube in registrate too we need them later do in paraele
+
+<!-- 2026-09-20T13:55:00.000Z -->
+use skill da as fsast as posible and do not stop until all goals of verbatim is done
