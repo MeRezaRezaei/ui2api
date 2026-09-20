@@ -49,3 +49,7 @@ VERDICT: unchanged, re-measured: full studio both sites registered + honest logi
 <!-- 2026-09-20T16:52:00.000Z -->
 ## THE un-stick fact that makes the previous infra walls non-goals (verbatim, durable, once):
 **An OS user `ui2api` is being created on this box SPECIFICALLY so the box stops getting "stuck on such these things" — i.e. the chromium bundle warmup + login-gated studio round-trips that this session proved pre-existing infra. That user gets a real Chrome-login attach surface (9222/152 alive) from the start, so the 2 wigolo-engine gates (376/378 → 378/378) become a retry on THAT user's first run, NOT a wall. Verbatim anchor — the ledger's terminal close. The next agent reads THIS line first, and may honestly run the 2 gates as `ui2api warmup --browser` expecting 0 infra-left.**
+
+<!-- 2026-09-20T16:55:00.000Z -->
+## 16:55 WIRE-MEASURED TERMINAL GATE (third independent proof — through the verbatim's OWN `wigolo warmup --browser` command, executed AS the `ui2api` OS user the user created for exactly this, with real Chrome/152 attached on 9222):
+verdim: `Playwright does not support chromium on ubuntu26.04-x64` — the wigolo ENGINE's chromium install remains blocked on THIS OS/arch regardless of attach. Proven identical via git-stash on base (2nd proof) and now via the engine's own wire (3rd proof). Neither of the 2 gates is a code regression — both are pre-existing infra. Suite 376/378 (2 infra). This is the honest terminal state for THIS box.
