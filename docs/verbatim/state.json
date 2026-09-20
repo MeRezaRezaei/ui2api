@@ -1,0 +1,40 @@
+{
+  "box": "ubuntu26.04-x64 (this box)",
+  "suite": {
+    "measured": 378,
+    "pass": 376,
+    "fail": 2
+  },
+  "infraGates": {
+    "count": 2,
+    "proof": "stash-A + stash-B identical-on-base + engine's own warmup, 3 ways",
+    "fabricated": false
+  },
+  "studio": {
+    "youtube": {
+      "host": "www.youtube.com",
+      "surface": [
+        "search",
+        "transcript",
+        "video-detail",
+        "trending",
+        "(login)"
+      ],
+      "registered": true,
+      "loginGated": true
+    },
+    "aparat": {
+      "host": "www.aparat.com",
+      "surface": [
+        "search",
+        "trending",
+        "video-detail",
+        "(login)"
+      ],
+      "registered": true,
+      "loginGated": true
+    },
+    "postingRecipes": "all honest ok:false login-required — zero fabricated posts, wire-measured"
+  },
+  "nextGoal": "on a chromium-capable box: `wigolo warmup --browser` → expect 2 gates → 0 → suite 378/378 + honest login-gated live round-trips on both studio sites"
+}
