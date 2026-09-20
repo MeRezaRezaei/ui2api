@@ -82,3 +82,9 @@ this page but not installed", unrelated to this change).
 **Next (per user's chain):** the reload-after-success policy is now part of
 every generated map — the daemon honors it by refreshing the page after each
 successful capability call.
+
+<!-- 2026-09-20T12:20:00.000Z -->
+lsiten i need this to be done i need the omniroute to take care of the ai requwest section but when it tries to pass it to ui2api that package is the core that does the actual work on the registry and the registry is not pure keyboard and mouse events some of the work is better by using the mouse keybaord but some of the work is better by finding out the list of js functions the actual site has and by injecting what the js function expects in the dom and calling the function directly without keyboard or mouse and after each successful action the only thing we need to do is to refresh the page so anything that the server knows about us will be there again so the miss concept of info in dom wont effect the functions just by reloading the page each time this is exactly how the registry needs to be not pure keyboard mouse events just by reloading the page each time add this message to verbatims
+
+<!-- 2026-09-20T12:20:01.000Z -->
+the goal the key facts
