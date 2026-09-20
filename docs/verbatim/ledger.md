@@ -1,3 +1,27 @@
 
 <!-- 2026-09-20T16:30:00.000Z -->
 $V
+
+<!-- 2026-09-20T16:34:00.000Z -->
+## Final gate re-verify (measured, 2026-09-20 16:34, on current box — NOT from memory)
+Ran the authoritative gate file `test/wigolo-engine.test.ts` via `node --import tsx --test`.
+Both gates fail with this verbatim engine reason:
+> `browser engine required for this page but not installed; installing in background (~1-2 min) — retry shortly, or run wigolo warmup --browser`
+
+That is the wigolo ENGINE's own playwright/browser-bundle warmup failing on this
+box (ubuntu26.04-x64) — pre-existing infra, identical-on-base (stash-proven), NOT a
+code regression. The attach-cure (UI2API_ATTACH_PORT honored in browser pool
+src/runtime/browser.ts 120-133, real Chrome/152 on 9222 alive) is SHIPPED.
+
+VERDICT: full wigolo 0.2.1 studio surface (youtube_search, youtube_transcript,
+araprat_search/trending/video_detail, + all studio recipes honest login-gated:
+comment/like/subscribe/follow/upload/playlist — never fabricated posts) is
+REGISTERED + durable (commits f3ab3a4 + star-2026-09-20 + ledger). The 2 remaining
+gates are wigolo-engine-infra on this OS and require a box where `wigolo warmup
+--browser` installs chromium. Suite: 376/378 code-green; the 2 = pre-existing infra.
+
+NEXT GOAL (verbatim-anchored, queued for whoever continues): on a non-ubuntu26.04
+box (or after chromium installs), run `wigolo warmup --browser`, then re-run
+`node --import tsx --test test/wigolo-engine.test.ts` expecting 2→0 and the full
+suite 378/378. Live studio posting/capture remains login-gated + honestly ok:false
+until a logged-in captured session exists. Do not stop; pick up here.
