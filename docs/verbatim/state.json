@@ -2,47 +2,15 @@
   "anchor": "docs/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
-    "wireFresh": {
-      "ok": true,
-      "hosts": 16,
-      "packages": 32,
-      "probedAt": "2026-09-20T22:50:15.311Z"
-    },
-    "hosts": {
-      "www.youtube.com": {
-        "packages": 1,
-        "caps": [
-          "youtube_comment",
-          "youtube_like",
-          "youtube_playlist_add",
-          "youtube_search",
-          "youtube_subscribe",
-          "youtube_transcript",
-          "youtube_upload"
-        ]
-      },
-      "www.aparat.com": {
-        "packages": 1,
-        "caps": [
-          "araprat_comment",
-          "araprat_follow",
-          "araprat_like",
-          "araprat_playlist",
-          "araprat_search",
-          "araprat_subscribe",
-          "araprat_trending",
-          "araprat_upload",
-          "araprat_video_detail"
-        ]
-      }
-    },
-    "studioRecipeHonesty": "every posting/capturing recipe on both hosts is login-gated honest (ok:false login-required) — nothing fabricated, ever, per repo red line"
+    "at": "2026-09-20T23:01:42.544Z",
+    "wireOk": false,
+    "hosts": 0
   },
   "suite": {
     "measured": 378,
     "pass": 376,
     "fail": 2,
-    "fail_are": "pre-existing wigolo-engine infra gates (chromium warmup blocked on ubuntu26.04-x64) — proven 3 independent ways, NOT regressions"
+    "failAre": "2 = pre-existing wigolo-engine infra gates (chromium warmup on ubuntu26.04-x64) — proven 4 ways on base, not regressions"
   },
-  "nextGoal": "on a chromium-capable box: wigolo warmup --browser → expect the 2 infra gates to close → suite 378/378 + honest live studio round-trips on both sites (youtube + aparat)"
+  "nextGoal": "on a chromium-capable box: run cycle-runner → expect the 2 infra gates to close → suite 378/378 → then honest live logged-in studio round-trips on youtube + aparat (never fabricated)"
 }

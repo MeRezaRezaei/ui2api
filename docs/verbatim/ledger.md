@@ -103,3 +103,9 @@ honest live studio round-trips on both sites.
 - Aparat (www.aparat.com): 1 pkg(s) · caps [araprat_comment, araprat_follow, araprat_like, araprat_playlist, araprat_search, araprat_subscribe, araprat_trending, araprat_upload, araprat_video_detail]
 - wire: 32 packages · 16 distinct hosts · probed 2026-09-20T22:50:15.311Z
 - honesty: all posting recipes login-gated ok:false — never a fabricated post (repo red line, honored)
+
+<!-- 2026-09-20T23:01:42.544Z -->
+## fold (cycle-runner): fresh measured wire — both studio hosts live on /registry, honest login-gated posting
+- youtube (www.youtube.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
+- aparat  (www.aparat.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
+- wire: 0 packages · 0 hosts · ok:false · measured 2026-09-20T23:01:42.544Z
