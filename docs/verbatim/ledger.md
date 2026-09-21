@@ -250,3 +250,11 @@ honest live studio round-trips on both sites.
   4. **BUG FOUND + FIXED**: detectDisplayInfo fell back to ':0' which on this box is the COSMIC-GREETER display — the real session owns X10/X20. Fixed: scan /tmp/.X11-unix/ for the socket owned by current euid (data fallback ':0' last). Live re-probe now returns '{"display":":10","source":"socket"}'. +1 unit test (enforce source shape + socket/fallback contract).
   5. xauth/libX11 relaxDisplayLock can't be run as remote user (xhost: unable to open display :0) — honest boundary: display relaxation needs the session user; documented not faked.
 - suite 381/381 + build clean. tmp probe files deleted.
+
+<!-- 2026-09-21T10:00:17.049Z -->
+## fold — machine-checkable VERIFIED flag closes audit G2/G3 (2026-09-21)
+- WAS: /registry status was under-maintained (most packages 'unknown' or a bare 'active' that lied about verification); proofs were free-form prose only.
+- DONE: manifest metadata.json gained an optional `verified` record {since,evidence,via[,scope]}; registry.ts exposes `verified: record|false` on every RegistryPackage; validate-registry.mjs + test/validate-packages.test.ts + test/registry.test.ts enforce the contract (bare `true` refused; truthy verified requires since+evidence+via; verified packages must be status 'active').
+- HONESTLY marked ONLY packages with a real recorded live round-trip: deepseek (2026-09-19, PASS 11462 + fold#5 probe), kimi (2026-09-19, PASS 13965 + fold#5), gemini (2026-09-15, re-verified fold#6 PONG + /v1/chat OK), youtube (2026-09-20 search; scope note: posting login-gated NOT verified), araprat (2026-09-20 all 3), tencent-aistudio (2026-09-19 PASS 6916/13717, headed-only; scope note). Everything else stays unverified.
+- VERIFIED live on the restarted daemon: GET /registry shows verified dates for the 6 and `verified:false` for claude/poe etc (machine-checkable ground truth). NOTE: the old daemon served STALE code — killed + restarted (new pty_934842ca, PID 2741326).
+- suite 414/414 (+32 per-package verified sub-tests +1 registry) + build clean.

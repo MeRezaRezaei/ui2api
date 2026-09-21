@@ -131,5 +131,24 @@
       "relaxDisplayLock": "needs session user (xhost: unable to open display :0) — documented, not faked"
     },
     "suite": "381/381"
+  },
+  "verifiedFlag": {
+    "at": "2026-09-21T10:00:17.049Z",
+    "contract": "metadata.verified = absent|false|{since,evidence,via,scope?}; bare true refused",
+    "markedVerified": {
+      "deepseek": "2026-09-19",
+      "kimi": "2026-09-19",
+      "gemini": "2026-09-15",
+      "youtube": "2026-09-20 (search only; posting login-gated)",
+      "araprat": "2026-09-20",
+      "tencent-aistudio": "2026-09-19 (chat; headed-only)"
+    },
+    "registryLive": true,
+    "daemonRestarted": {
+      "oldPid": 2105341,
+      "newPty": "pty_934842ca",
+      "newPid": 2741326
+    },
+    "suite": "414/414"
   }
 }
