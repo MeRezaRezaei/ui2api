@@ -180,3 +180,8 @@ honest live studio round-trips on both sites.
 - youtube (www.youtube.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - aparat  (www.aparat.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - wire: 0 packages · 0 hosts · ok:false · measured 2026-09-21T06:33:04.136Z
+
+<!-- 2026-09-21T07:00:03.313Z -->
+## fold — rebuilt context from ALL real session records fresh: 65 file(s) across 65 host dir(s) decoded (youtube+aparat included): ["127.0.0.1","accounts.google.com","aistudio.tencent.ai","api.gitkraken.com","bing.com","c.bing.com"]
+- goals distinct: (none)
+- posting always honest login-gated ok:false, never fabricated
