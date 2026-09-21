@@ -144,3 +144,9 @@ honest live studio round-trips on both sites.
 - youtube (www.youtube.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - aparat  (www.aparat.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
 - wire: 0 packages · 0 hosts · ok:false · measured 2026-09-20T23:09:38.826Z
+
+<!-- 2026-09-21T05:19:39.335Z -->
+## fold (cycle-runner): fresh measured wire — both studio hosts live on /registry, honest login-gated posting
+- youtube (www.youtube.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
+- aparat  (www.aparat.com): 0 pkg(s) · caps [] — posting login-gated ok:false (honest, never fabricated)
+- wire: 0 packages · 0 hosts · ok:false · measured 2026-09-21T05:19:39.335Z
