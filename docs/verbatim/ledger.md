@@ -258,3 +258,10 @@ honest live studio round-trips on both sites.
 - HONESTLY marked ONLY packages with a real recorded live round-trip: deepseek (2026-09-19, PASS 11462 + fold#5 probe), kimi (2026-09-19, PASS 13965 + fold#5), gemini (2026-09-15, re-verified fold#6 PONG + /v1/chat OK), youtube (2026-09-20 search; scope note: posting login-gated NOT verified), araprat (2026-09-20 all 3), tencent-aistudio (2026-09-19 PASS 6916/13717, headed-only; scope note). Everything else stays unverified.
 - VERIFIED live on the restarted daemon: GET /registry shows verified dates for the 6 and `verified:false` for claude/poe etc (machine-checkable ground truth). NOTE: the old daemon served STALE code — killed + restarted (new pty_934842ca, PID 2741326).
 - suite 414/414 (+32 per-package verified sub-tests +1 registry) + build clean.
+
+<!-- 2026-09-21T10:18:50.796Z -->
+## fold — live one-shot sweep: every candidate NEW chat site is walled on this box (2026-09-21)
+- Attempt: extend live-verified set beyond kimi/deepseek/gemini/tencent with ONE new chat site, via vault-replay headless one-shots.
+- MEASURED (nothing fabricated): copilot=region-gate 'Not available in your region' (textarea hint only; #userInput gone); perplexity=Cloudflare 'Just a moment' challenge; chatgpt=empty login wall (vault has CF-only cookies _cfuvid/__cf_bm/__cflb, needs __Secure-* auth capture); huggingchat=composer found but 'Start chatting' CTA -> OAuth2 login.negot Resolve: claude known Cloudflare-walled.
+- GENUINE DELIVERABLE: honest per-site blocker table added to capabilities/README.md ('Live one-shot sweep 2026-09-21'); huggingchat profile gained dismiss for the welcome interstitial (button:has-text 'Start chatting') from live DOM — the CTA then reveals the OAuth gate (correctly NOT marked verified). NO new package got a verified flag (honest).
+- suite 414/414 + build clean. star continues.

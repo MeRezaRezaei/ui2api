@@ -150,5 +150,20 @@
       "newPid": 2741326
     },
     "suite": "414/414"
+  },
+  "liveSweep": {
+    "at": "2026-09-21T10:18:50.796Z",
+    "attempts": {
+      "copilot": "region-gate",
+      "perplexity": "cloudflare-challenge",
+      "chatgpt": "empty-login-wall (vault=CF cookies only)",
+      "huggingchat": "oauth-gate via Start-chatting CTA",
+      "claude": "not-attempted (known CF wall)"
+    },
+    "profileChanges": [
+      "huggingchat dismiss 'button:has-text Start chatting' (live DOM)"
+    ],
+    "verifiedNewSites": 0,
+    "suite": "414/414"
   }
 }
