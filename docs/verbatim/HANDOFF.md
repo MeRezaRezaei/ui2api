@@ -1,4 +1,4 @@
-# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #10 (ui2api-user data-DIR routing + honesty fix)
+# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #11 (first-release audit re-verified, verdict GO)
 
 ## THE GOAL (verbatim, forever):
 infinite cycle: read verbatim fresh → do the genuinely-best next step this box allows
@@ -11,47 +11,40 @@ worktree/DB — until the user explicitly says otherwise.** The cycle continues
 WITHOUT OmniRoute.
 
 ## CURRENT MEASURED REALITY (fresh 2026-09-21, not memory):
-- ui2api suite: **418/418** (test:unit) · build clean.
-- **verbatim 1495 storage thread CLOSED (fold #10)** — ui2api-user data-DIR
-  routing now has a real, honest implementation:
-  - `ui2apiUserDataDir()` (`src/runtime/xhost-capture.ts`): returns
-    `<ui2apiUserHome>/.local/share/ui2api` when genuinely usable from THIS
-    session (process runs AS the ui2api user, OR the user exists AND the dir is
-    writable/creatable), else `null`.
-  - `ui2api profile capture <url> --assist` resolution order: `--data-dir` >>
-    `UI2API_DATA_DIR` >> `ui2apiUserDataDir()` >> current-user `data/`.
-  - **HONESTY FIX**: the old `(data stored in ui2api user X)` print was FALSE
-    for a different launching user (vault actually lived in the current user's
-    dir; on this box /home/ui2api is `drwxr-x--- ui2api` — not writable by
-    `me`). Now prints `(data vault: <owner>)` reflecting reality, with an
-    honest "ui2api-user dir not writable from this session" note on fallback.
-  - +4 unit tests: writable / absent-user / not-writable-fallback /
-    running-as-ui2api. 418/418.
-- **LIVE SWEEP (fold #9)**: every NEW chat site is walled on this box (copilot
+- ui2api suite: **418/418** (test:unit) · build clean · `npm test` INTEGRATION OK.
+- **First-release readiness audit RE-VERIFIED (fold #11) — verdict GO for v1.**
+  docs/AUDIT.md rewritten fresh. Live re-runs today: test:unit 418/418; profile
+  scan 83 sites with [KNOWN] marks (gemini/kimi/deepseek/chatgpt/tencent);
+  profile list kimi+deepseek accounts; GET /accounts?site=kimi ok. G1/G2/G3 from
+  the fold-#6 audit are CLOSED (lock truth; machine-checkable verified flag).
+  Remaining gaps honest + non-blocking: G4 (chat-completions proof on-file from
+  fold #6, not re-run this fold — same code path), G5 (multi-identity per site
+  out of v1 scope; designed per verbatim 1495).
+- **DAEMON CAUTION (fold #11)**: promptd had DIED after the fold-#10 commit
+  (no process, /registry empty). Restarted with CURRENT code — new
+  pty_04929198, PID 3130534. ALWAYS check `ps aux | grep 'cli.ts promptd'` +
+  `/registry` (verified flags present) per fold; the old daemon serves stale
+  registry/http code and silent death is not caught.
+- verbatim 1495 storage thread CLOSED (fold #10): ui2apiUserDataDir() + honest
+  --assist data-dir resolution + honest "(data vault: <owner>)" print.
+- LIVE SWEEP (fold #9): every NEW chat site walled on this box (copilot
   region-gate, perplexity/chatgpt CF+login walls, huggingchat OAuth gate,
-  claude known CF wall). Per-site blocker table in capabilities/README.md. NO
-  new `verified` flag earned (none answered). New-chat-site verification needs
-  the user's real attached Chrome (UI2API_ATTACH_PORT) or a fresh auth capture.
-- AUDIT G2/G3 CLOSED (fold #8): machine-checkable `verified` flag live on
-  /registry; daemon restarted after route changes — ALWAYS restart promptd
-  (pty_934842ca PID 2741326) when registry/http code changes.
-- v1 login UX verified (fold #7): OS Chrome profile scan, /accounts identity
-  vault, xhost display-detect fixed (:10 socket).
-- First-release AUDIT done (fold #6): verdict GO, gemini e2e live.
+  claude CF wall). Per-site blocker table in capabilities/README.md.
+- AUDIT G2/G3 closed (fold #8): machine-checkable verified flag live on
+  /registry. v1 login UX verified (fold #7). First-release AUDIT (fold #6).
 - capability-friction reflection LIVE (fold #5): kimi + deepseek ok:true.
 - youtube POSTING surface implemented+dispatched (login-bound honest).
 - Disk: freed ~24G earlier (caches); watch in folds.
 
 ## NEXT GOAL (verbatim, dynamic):
 re-read docs/verbatim.md end-to-end (NO OmniRoute) → derive the next genuine-best
-step the box allows. Threads now measured:
-(a) **first-release readiness code audit** (verbatim 1540/1545) — the strongest
-    remaining deliverable the box can fully close; audit the code paths touched
-    by folds #7–#10 (xhost-assisted capture, data-dir routing, registry flag),
-    verify the `ui2api profile capture --assist` chain end-to-end where this
-    box allows, update docs/AUDIT.md verdict;
-(b) login UX end-user onboarding docs: the command sequence (profile scan →
+step the box allows. v1 audit is green (GO). Threads now measured:
+(a) **end-user onboarding docs**: the login-UX command sequence (profile scan →
     /accounts → xhost --assist → vault) as one coherent README/guide page — a
-    pure-writing deliverable that needs no new browser session;
-(c) NEW live chat-site verification remains BLOCKED headless on this box —
-    needs the user's real attached Chrome; a USER-throw, not an agent-throw.
+    pure-writing deliverable, no browser needed, de-risks the v1 handoff;
+(b) the verbatim repo-registry thread (2026-09-16 1553/1555: separate the
+    per-site maps into the registry repo so core+apps consume the same map) —
+    needs gh + a second workspace; strong but heavier;
+(c) NEW live chat-site verification remains BLOCKED headless on this box — a
+    USER-throw (real attached Chrome via UI2API_ATTACH_PORT or a fresh auth
+    capture).

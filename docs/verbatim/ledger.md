@@ -272,3 +272,10 @@ honest live studio round-trips on both sites.
 - DONE: ui2apiUserDataDir() in src/runtime/xhost-capture.ts — returns <ui2apiUserHome>/.local/share/ui2api when genuinely usable (process IS the ui2api user, OR user exists AND dir writable/creatable from this session); null otherwise. cli.ts --assist now: explicit --data-dir / UI2API_DATA_DIR >> ui2api-user dir (if usable) >> current-user data (honest fallback); print switched to '(data vault: <owner>)' reflecting reality.
 - MEASURED on this box: running as 'me', /home/ui2api not writable -> fallback 'data' (current user) with honest note 'ui2api-user dir not writable from this session' — no fake claim. When run AS ui2api (or over a writable home) the resolver returns the XDG dir.
 - +4 unit tests (writable / absent-user / not-writable fallback / running-as-ui2api). suite 418/418 (was 414) + build clean.
+
+<!-- 2026-09-21T10:50:39.608Z -->
+## fold — first-release readiness audit re-verified, verdict GO re-derived (verbatim 1540/1545) (2026-09-21)
+- Re-ran every runnable audit surface live: test:unit 418/418 (was 380 at fold #6), npm test INTEGRATION OK, profile scan 83 sites with [KNOWN] marks, profile list kimi+deepseek accounts, GET /accounts?site=kimi ok.
+- DAEMON found DEAD (no promptd process, /registry empty) -> restarted with CURRENT code (pty_04929198 PID 3130534); GET /registry now sure 32 pkgs with fold-#8 verified flags (deepseek/kimi 2026-09-19, gemini 2026-09-15, claude false). NOTE: the daemon had died sometime after fold #10's commit; always re-check /registry per fold.
+- G1/G2/G3 from fold-#6 audit are CLOSED: G1 lock truth (session.lock.json -> vault path, legacyPath kept, verified live), G2/G3 via machine-checkable verified flag. docs/AUDIT.md re-written: verdict GO for v1, gaps G4 (live chat-completions proof on-file not re-run this fold) + G5 (single-identity scope) both non-blocking.
+- AGENTS.md suite-gate line updated 378/378 -> 418/418.

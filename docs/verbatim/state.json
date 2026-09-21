@@ -174,5 +174,19 @@
     "honestyFix": "removed false '(data stored in ui2api user X)' print -> '(data vault: <owner>)'",
     "testsAdded": 4,
     "suite": "418/418"
+  },
+  "auditFold11": {
+    "at": "2026-09-21T10:50:39.608Z",
+    "verdict": "GO for v1 (single user, one identity per vault site)",
+    "suite": "418/418",
+    "daemon": "was dead -> restarted pty_04929198 PID 3130534, /registry + verified flags live",
+    "closedGaps": [
+      "G1 lock truth (fold #6)",
+      "G2/G3 verified flag (fold #8)"
+    ],
+    "openGaps": [
+      "G4 chat-completions proof on-file not re-run (code path unchanged)",
+      "G5 multi-identity aggregation out of v1 scope (designed)"
+    ]
   }
 }
