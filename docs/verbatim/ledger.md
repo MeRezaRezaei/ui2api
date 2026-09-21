@@ -286,3 +286,11 @@ honest live studio round-trips on both sites.
 - LIVE re-ran for quotes: profile scan (83 sites, [KNOWN] marks), profile list kimi/deepseek, profile capabilities kimi (tier Upgrade, models), GET /accounts?site=kimi, GET /v1/models (11 models), POST /v1/chat/completions model=gemini -> REAL 'Gemini said PONG' (fold #11 daemon pty_04929198) — crown-jewel live proof quoted verbatim.
 - Per-site state table sourced from capabilities/README.md + fold #9 sweep: verified (deepseek/kimi/gemini/tencent/youtube/araprat) vs walled (copilot region, perplexity CF, chatgpt wall, claude CF, huggingchat OAuth) — honest.
 - Browser rules + security posture sections (launchBrowser seam, SSRF, trust gate, bearer, gitignored data). Suite stays 418/418 (docs-only).
+
+<!-- 2026-09-21T11:24:14.763Z -->
+## fold — registry becomes the real registry (verbatim 2026-09-16 22:59) (2026-09-21, fold #14)
+- ASSESSED MeRezaRezaei/ui2api-registry (HEAD was c8483a1, 30 packages, validator OK) vs local capabilities/: registry packages EXIST for gemini/deepseek/kimi/tencent-aistudio but LACK the fold-#8 verified record; youtube + araprat packages were MISSING entirely.
+- SYNCED verified contract into the registry: injected the fold-#8 verified record (since/evidence/via/scope) into packages/{gemini,deepseek,kimi,tencent-aistudio}/metadata.json verbatim from local; ADDED packages/youtube + packages/araprat (full recipes + honest session.lock) — all 6 verified sites now carry machine-checkable records in the registry.
+- EXTENDED scripts/validate-registry.mjs with validateVerified(): absent/false=not-verified OK, bare true REFUSED, record requires since+evidence+via non-empty + status active; documented in README + CONTRIBUTING. Full validator 32/32 OK.
+- FIXED orphan-recipe pointers: youtube/araprat manifest entries for login-gated wire-mapped caps (comment/like/subscribe/upload/playlist_add; araprat follow/playlist) lacked recipe: field → added recipe: 'recipes/<id>.json' to 11 entries × local + registry copies (local d16d164 + registry 02cc80a).
+- PUSHED registry repo c8483a1 -> 02cc80a. Local suite stays 418/418, tsc clean.

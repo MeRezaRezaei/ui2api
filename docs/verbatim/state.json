@@ -194,5 +194,20 @@
     "file": "docs/ONBOARDING.md",
     "liveChatProof": "POST /v1/chat/completions model=gemini -> 'Gemini said PONG' (real page read, doneReason stable)",
     "suite": "418/418"
+  },
+  "registry": {
+    "at": "2026-09-21T11:24:14.763Z",
+    "head": "02cc80a",
+    "packages": 32,
+    "verified": [
+      "gemini",
+      "deepseek",
+      "kimi",
+      "tencent-aistudio",
+      "youtube",
+      "araprat"
+    ],
+    "validator": "32/32 OK",
+    "localCommit": "d16d164"
   }
 }
