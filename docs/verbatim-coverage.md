@@ -6,10 +6,7 @@ goal of the system lives in `docs/verbatim.md` (and per-day files under
 implemented, which remain, and why. Updated at every wave fan-in, before
 compaction, and at every session/resume.
 
-Sources: 9 codeg/opencode human sessions, rebuilt 2026-09-20 into
-`docs/verbatim/YYYY-MM-DD-*.md` (200 unique user messages). Fork sessions
-`ses_f4617dec` (duplicate of `ses_f50b4010`) and the shared prefix of
-`ses_f4617b80` were deduplicated.
+Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across docs/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
 ## Chunk table
 

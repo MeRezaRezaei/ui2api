@@ -294,3 +294,10 @@ honest live studio round-trips on both sites.
 - EXTENDED scripts/validate-registry.mjs with validateVerified(): absent/false=not-verified OK, bare true REFUSED, record requires since+evidence+via non-empty + status active; documented in README + CONTRIBUTING. Full validator 32/32 OK.
 - FIXED orphan-recipe pointers: youtube/araprat manifest entries for login-gated wire-mapped caps (comment/like/subscribe/upload/playlist_add; araprat follow/playlist) lacked recipe: field → added recipe: 'recipes/<id>.json' to 11 entries × local + registry copies (local d16d164 + registry 02cc80a).
 - PUSHED registry repo c8483a1 -> 02cc80a. Local suite stays 418/418, tsc clean.
+
+<!-- 2026-09-21T11:36:55.805Z -->
+## fold — VERBATIM HISTORY REMADE (verbatim 2026-09-20-08:42 directive) (2026-09-21, fold #15)
+- SOURCES INVENTORIED: opencode.db (~/.local/share/opencode/opencode.db) — 24 top-level human sessions (parent_id IS NULL) with directory=ui2api; 350 user text parts -> 289 after machine-noise filter -> 128 unique. codeg.db has ZERO ui2api sessions (verified: no folder_link target_path matches ui2api/Documents/projects, 301 conversations scanned, 0 rows).
+- GAP FOUND: docs/verbatim.md ended 2026-09-20T08:42; 33 genuine user directives post-dating it were MISSING from the history.
+- APPENDED the 33 (session-prefixed, spelling-fixes-only): double-locked infinite-cycle rule ("when one goal is done you shold not stop it the verbatim contains the next goal you should only change the goal and ocntinue"), "the goal is an infinite cylce of reading verbatim and doing the best next step", "we made os user ui2api to prevent stucking" (store this fact once for all), "omni route of my host is broken... continue without it... store this fact in verbatim", "10+ ways make it work not just playwright", "the code should be in registery i did not made registery to store codes here", "full studio + posting needed", management-report asks (reality vs goal gap), handoff/crash directives.
+- COVERAGE LEDGER UPDATED with true source counts (24 sessions / 350 → 289 → 128 unique, all represented). Per-day file docs/verbatim/2026-09-20-21-rebuild-verbatim-history.md.

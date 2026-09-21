@@ -209,5 +209,13 @@
     ],
     "validator": "32/32 OK",
     "localCommit": "d16d164"
+  },
+  "verbatimHistory": {
+    "at": "2026-09-21T11:36:55.805Z",
+    "sources": "opencode.db 24 top-level human sessions (codeg.db: none)",
+    "rawParts": 350,
+    "unique": 128,
+    "appendedAfterCutoff": 33,
+    "file": "docs/verbatim.md + docs/verbatim/2026-09-20-21-rebuild-verbatim-history.md"
   }
 }
