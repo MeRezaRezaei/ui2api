@@ -165,5 +165,14 @@
     ],
     "verifiedNewSites": 0,
     "suite": "414/414"
+  },
+  "ui2apiUserDataDir": {
+    "at": "2026-09-21T10:45:22.223Z",
+    "resolver": "ui2apiUserDataDir() -> $HOME/.local/share/ui2api when usable, else null",
+    "cliWire": "--assist: --data-dir >> UI2API_DATA_DIR >> ui2apiUserDataDir() >> cwd/data (honest fallback)",
+    "measuredThisBox": "current user 'me', /home/ui2api not writable -> fallback current-user data with honest note",
+    "honestyFix": "removed false '(data stored in ui2api user X)' print -> '(data vault: <owner>)'",
+    "testsAdded": 4,
+    "suite": "418/418"
   }
 }

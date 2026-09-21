@@ -265,3 +265,10 @@ honest live studio round-trips on both sites.
 - MEASURED (nothing fabricated): copilot=region-gate 'Not available in your region' (textarea hint only; #userInput gone); perplexity=Cloudflare 'Just a moment' challenge; chatgpt=empty login wall (vault has CF-only cookies _cfuvid/__cf_bm/__cflb, needs __Secure-* auth capture); huggingchat=composer found but 'Start chatting' CTA -> OAuth2 login.negot Resolve: claude known Cloudflare-walled.
 - GENUINE DELIVERABLE: honest per-site blocker table added to capabilities/README.md ('Live one-shot sweep 2026-09-21'); huggingchat profile gained dismiss for the welcome interstitial (button:has-text 'Start chatting') from live DOM — the CTA then reveals the OAuth gate (correctly NOT marked verified). NO new package got a verified flag (honest).
 - suite 414/414 + build clean. star continues.
+
+<!-- 2026-09-21T10:45:22.223Z -->
+## fold — ui2api-user data-DIR routing implemented + honesty fix (verbatim 1495, thread a) (2026-09-21)
+- WAS: --assist capture resolved data under the CURRENT user only (data/ or UI2API_DATA_DIR), yet printed '(data stored in ui2api user X)' — a FALSE claim (vault lived in the current user's dir; /home/ui2api is drwxr-x--- ui2api, NOT writable by the launching user). Design header + verbatim 1495 say the vault belongs to the ui2api user.
+- DONE: ui2apiUserDataDir() in src/runtime/xhost-capture.ts — returns <ui2apiUserHome>/.local/share/ui2api when genuinely usable (process IS the ui2api user, OR user exists AND dir writable/creatable from this session); null otherwise. cli.ts --assist now: explicit --data-dir / UI2API_DATA_DIR >> ui2api-user dir (if usable) >> current-user data (honest fallback); print switched to '(data vault: <owner>)' reflecting reality.
+- MEASURED on this box: running as 'me', /home/ui2api not writable -> fallback 'data' (current user) with honest note 'ui2api-user dir not writable from this session' — no fake claim. When run AS ui2api (or over a writable home) the resolver returns the XDG dir.
+- +4 unit tests (writable / absent-user / not-writable fallback / running-as-ui2api). suite 418/418 (was 414) + build clean.
