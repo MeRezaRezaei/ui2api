@@ -6,12 +6,7 @@
     "wireOk": true,
     "hosts": 16
   },
-  "suite": {
-    "measured": 378,
-    "pass": 378,
-    "fail": 0,
-    "failAre": "none"
-  },
+  "suite": "424/424 (test:unit pass), tsc clean, build clean",
   "fold20260921": {
     "title": "youtube studio POSTING surface implemented + login-bound measured",
     "postingCapsImplemented": [
@@ -217,5 +212,14 @@
     "unique": 128,
     "appendedAfterCutoff": 33,
     "file": "docs/verbatim.md + docs/verbatim/2026-09-20-21-rebuild-verbatim-history.md"
+  },
+  "jsExecSeam": {
+    "at": "2026-09-21T13:03:07.904Z",
+    "file": "src/runtime/js-exec.ts",
+    "wiring": "DomPrimitives.jsCall + ChatSiteProfile.jsIndex + ChatDriver.probeJsIndex",
+    "docs": "docs/ENGINE.md (call mode)",
+    "tests": "test/js-exec.test.ts (6), suite 424",
+    "liveVerified": false,
+    "note": "honest: no live indexed call verified this fold"
   }
 }

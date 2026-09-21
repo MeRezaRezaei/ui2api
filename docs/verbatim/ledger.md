@@ -301,3 +301,11 @@ honest live studio round-trips on both sites.
 - GAP FOUND: docs/verbatim.md ended 2026-09-20T08:42; 33 genuine user directives post-dating it were MISSING from the history.
 - APPENDED the 33 (session-prefixed, spelling-fixes-only): double-locked infinite-cycle rule ("when one goal is done you shold not stop it the verbatim contains the next goal you should only change the goal and ocntinue"), "the goal is an infinite cylce of reading verbatim and doing the best next step", "we made os user ui2api to prevent stucking" (store this fact once for all), "omni route of my host is broken... continue without it... store this fact in verbatim", "10+ ways make it work not just playwright", "the code should be in registery i did not made registery to store codes here", "full studio + posting needed", management-report asks (reality vs goal gap), handoff/crash directives.
 - COVERAGE LEDGER UPDATED with true source counts (24 sessions / 350 → 289 → 128 unique, all represented). Per-day file docs/verbatim/2026-09-20-21-rebuild-verbatim-history.md.
+
+<!-- 2026-09-21T13:03:07.904Z -->
+## fold — JS-FUNCTION-INDEXED EXECUTION SEAM (verbatim 2026-09-20T10:01) (2026-09-21, fold #16)
+- NEW src/runtime/js-exec.ts: execJsFunction(getPage, {root,method,params,sampleArgs}, {args?, reloadAfterSuccess?}) runs window.<root>.<method>(...args) in the live page via PAGE_JS_CALL (self-contained evaluate recipe), returns {ok,value,error,networkHits} with in-page fetch/XHR correlation; reloadAfterSuccess = verbatim rule (never after failure).
+- Wiring: dom.jsCall() on shared DomPrimitives seam (ChatDriver + generated servers + hub); optional ChatSiteProfile.jsIndex + ChatDriver.probeJsIndex() (UI2API_DEBUG honest ok/error; no index = silent no-op).
+- Docs: docs/ENGINE.md "JS-function-indexed execution (the call mode)" — second execution mode vs UI path.
+- Tests: test/js-exec.test.ts 6 hermetic (mock page; ok/call-args/throw/absent-function/reload-after-success/never-reload-after-failure). Suite 418 -> 424 pass 0 fail; tsc clean; build clean.
+- HONEST NOT-YET: no live indexed call verified this fold (criterion #2 = honest note; next fold should attach real Chrome / session-locked runner to prove one site ok:true).
