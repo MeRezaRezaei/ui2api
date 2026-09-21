@@ -188,5 +188,11 @@
       "G4 chat-completions proof on-file not re-run (code path unchanged)",
       "G5 multi-identity aggregation out of v1 scope (designed)"
     ]
+  },
+  "onboarding": {
+    "at": "2026-09-21T10:54:43.754Z",
+    "file": "docs/ONBOARDING.md",
+    "liveChatProof": "POST /v1/chat/completions model=gemini -> 'Gemini said PONG' (real page read, doneReason stable)",
+    "suite": "418/418"
   }
 }

@@ -279,3 +279,10 @@ honest live studio round-trips on both sites.
 - DAEMON found DEAD (no promptd process, /registry empty) -> restarted with CURRENT code (pty_04929198 PID 3130534); GET /registry now sure 32 pkgs with fold-#8 verified flags (deepseek/kimi 2026-09-19, gemini 2026-09-15, claude false). NOTE: the daemon had died sometime after fold #10's commit; always re-check /registry per fold.
 - G1/G2/G3 from fold-#6 audit are CLOSED: G1 lock truth (session.lock.json -> vault path, legacyPath kept, verified live), G2/G3 via machine-checkable verified flag. docs/AUDIT.md re-written: verdict GO for v1, gaps G4 (live chat-completions proof on-file not re-run this fold) + G5 (single-identity scope) both non-blocking.
 - AGENTS.md suite-gate line updated 378/378 -> 418/418.
+
+<!-- 2026-09-21T10:54:43.754Z -->
+## fold — docs/ONBOARDING.md v1 handoff guide (verbatim 1495 login UX, thread a) (2026-09-21)
+- WROTE docs/ONBOARDING.md: end-user copy-paste flow — prerequisites (ui2api user, X display, x11-xserver-utils), profile scan -> import/list -> capture --assist (xhost, honest data-vault owner line) -> prompt one-shot -> promptd -> /registry + /v1/chat/completions, per-command real outputs.
+- LIVE re-ran for quotes: profile scan (83 sites, [KNOWN] marks), profile list kimi/deepseek, profile capabilities kimi (tier Upgrade, models), GET /accounts?site=kimi, GET /v1/models (11 models), POST /v1/chat/completions model=gemini -> REAL 'Gemini said PONG' (fold #11 daemon pty_04929198) — crown-jewel live proof quoted verbatim.
+- Per-site state table sourced from capabilities/README.md + fold #9 sweep: verified (deepseek/kimi/gemini/tencent/youtube/araprat) vs walled (copilot region, perplexity CF, chatgpt wall, claude CF, huggingchat OAuth) — honest.
+- Browser rules + security posture sections (launchBrowser seam, SSRF, trust gate, bearer, gitignored data). Suite stays 418/418 (docs-only).
