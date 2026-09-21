@@ -1,31 +1,29 @@
-# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #2 (studio posting)
+# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #3 (OmniRoute ui2api provider)
 
 ## THE GOAL (verbatim, forever):
 infinite cycle: read verbatim fresh → do the genuinely-best next step this box allows
 (honest, never fabricated) → fold durably → commit + re-pin star → repeat forever.
 
 ## CURRENT MEASURED REALITY (fresh 2026-09-21, not memory):
-- Suite: **378/378** (both wigolo-engine infra gates CLOSED — engine aligned to
-  playwright 1.61 its chromium build 1228 present on box; genuine browser launch).
-- promptd restarted with CURRENT code on 127.0.0.1:9797 (pty_38b6615d) — youtube
-  capability routes + the new posting dispatch are LIVE.
-- Live /registry wire: 32 packages · 16 hosts.
-- LIVE studio round-trips measured: youtube_search ok:true 10 rows ·
-  araprat_search ok:true 30 rows.
-- NEW: youtube POSTING surface IMPLEMENTED + DISPATCHED — youtube_comment/like/
-  subscribe/upload/playlist_add (were "unknown youtube capability"); runner
-  openPage() has a vault-account ladder (data/sessions/<host>/<slug> first).
-- HONEST MEASUREMENT: a real youtube account vault exists on this box
-  (data/sessions/youtube.com/merezarezaei@gmail.com/, source=import), but Google
-  auth cookies are BROWSER-BOUND — replay into fresh ephemeral contexts renders
-  anonymous + trips YouTube's "Sign in to confirm you're not a bot". Posting
-  needs the user's OWN real Chrome attached (UI2API_ATTACH_PORT / live profile),
-  exactly like tencent-aistudio. NEVER fabricated a post.
-- session.lock.json for youtube updated honestly (status awaiting-capture —
-  a usable locked session does not exist until a real attached session is used).
+- ui2api suite: **378/378** (test:unit) · build clean.
+- promptd runs CURRENT code on 127.0.0.1:9797 — /v1/models, /v1/chat/completions,
+  /registry, /health (11 sites) all live, chat answers REAL (deepseek verified bare
+  + ui2api- prefixed model ids).
+- youtube POSTING surface IMPLEMENTED + DISPATCHED (comment/like/subscribe/upload/
+  playlist_add), login-bound measured honestly (Google cookies browser-bound —
+  real Chrome attach required, tencent pattern). NEVER fabricated a post.
+- **OmniRoute integration VERIFIED**: branch `feat/ui2api-providers` (commit
+  fff5403fc, direct child of release/v3.8.50 a6ed978ed) in worktree
+  .claude/worktrees/ui2api-providers; pushed to fork. Live-verified by me:
+  executor chat HTTP 200 real deepseek answer, MCP tool defs 27, youtube_search
+  ok:true real rows, healthCheck ok for deepseek/kimi/google-ai-search.
+  Typecheck neutral (core exit 0; dashboard+noimplicit 36/36 pre-existing,
+  zero in branch files). Live checkout (/opt/OmniRoute, node pid, PORT=20128,
+  production) UNTOUCHED — no ui2api provider_connections in its DB yet.
 
 ## NEXT GOAL (verbatim, dynamic):
-re-read docs/verbatim.md end-to-end → derive the next goal from verbatim + the
-facts just learned → set it → continue the cycle. Candidate direction: posting
-verification via a real attached Chrome (user action required) OR the next
-verbatim chunk.
+- USER DECISION: merge `feat/ui2api-providers` into a release and restart the
+  live OmniRoute service (live system — needs the user's go), OR continue the
+  verbatim cycle to the next goal.
+- Otherwise: re-read docs/verbatim.md end-to-end → derive next goal → set →
+  continue. Posting live-verify still needs a real attached Chrome (user action).

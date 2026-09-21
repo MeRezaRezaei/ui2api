@@ -2,7 +2,7 @@
   "anchor": "docs/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
-    "at": "2026-09-21T08:17:29.450Z",
+    "at": "2026-09-21T08:44:07.122Z",
     "wireOk": true,
     "hosts": 16
   },
@@ -37,5 +37,32 @@
       "daemonPty": "pty_38b6615d"
     }
   },
-  "nextGoal": "re-read verbatim -> next goal (studio surface now implemented; posting needs a real attached Chrome session to verify — candidate: attach or tencent-style real-profile verification, or move to the next verbatim chunk)"
+  "nextGoal": "re-read verbatim -> next goal (studio surface now implemented; posting needs a real attached Chrome session to verify — candidate: attach or tencent-style real-profile verification, or move to the next verbatim chunk)",
+  "omniroute": {
+    "goalAt": "2026-09-21T08:44:07.122Z",
+    "repo": "/opt/OmniRoute",
+    "branch": "feat/ui2api-providers",
+    "base": "release/v3.8.50 (a6ed978ed, a direct child)",
+    "pushedTo": "fork (github.com/MeRezaRezaei/OmniRoute)",
+    "liveCheckout": "untouched — all work in .claude/worktrees/ui2api-providers",
+    "integration": {
+      "executor": "open-sse/executors/ui2api.ts (Ui2apiExecutor passthrough to promptd /v1/chat/completions, forces site id)",
+      "registrySync": "src/lib/ui2api/registrySync.ts (GET /registry -> one provider connection per ACTIVE package, ui2api-<id> namespace)",
+      "mcpTools": "open-sse/mcp-server/tools/ui2apiTools.ts (registry capabilities -> MCP tools ui2api_<site>_<cap>)",
+      "catalogValidation": "ui2api- namespace resolution + healthCheck validation in providers catalog/validation",
+      "dashboard": "UI2API provider section + Sync registry button + api/ui2api/registry/sync route + execute:ui2api MCP scope"
+    },
+    "verified": {
+      "typecheck": "core exit 0; dashboard + noimplicit identical to base (36/36 pre-existing errors, ZERO ui2api-in-touched-files)",
+      "liveExec": {
+        "health": "ok:true, 11 sites",
+        "registry": "32 packages / 4 ACTIVE (deepseek, kimi, tencent-aistudio, youtube)",
+        "healthCheck": "ui2api-deepseek ok:true, ui2api-kimi ok:true, ui2api-google-ai-search ok:true (8-9ms)",
+        "chatRoundTrip": "executor -> promptd /v1/chat/completions HTTP 200, real deepseek answer, finish=stop",
+        "mcpTools": "27 tool defs incl ui2api_deepseek_chat, ui2api_deepseek_reasoner, ui2api_deepseek_web_search",
+        "youtube_searchViaTool": "ok:true, real rows (bbNTY8O0GTY first videoId)"
+      }
+    },
+    "deployNote": "Live OmniRoute (/opt/OmniRoute, node pid, PORT=20128, NODE_ENV=production) still runs release/v3.8.50 WITHOUT the branch; package.json has local mods that overlap the branch. Activating end-to-end = merge feat/ui2api-providers into a release + restart the service (user decision; live system). No ui2api connections yet in /home/me/.omniroute/storage.sqlite (read-only checked)."
+  }
 }
