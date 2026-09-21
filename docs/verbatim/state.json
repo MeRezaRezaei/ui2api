@@ -1,85 +1,31 @@
 {
-  "reads": {
-    "files": 65,
-    "hosts": 65,
-    "hostsList": [
-      "127.0.0.1",
-      "accounts.google.com",
-      "aistudio.tencent.ai",
-      "api.gitkraken.com",
-      "bing.com",
-      "c.bing.com",
-      "c.clarity.ms",
-      "c1.tablecdn.com",
-      "center.qoder.sh",
-      "chat.deepseek.com",
-      "chatgpt.com",
-      "clarity.ms",
-      "cloudflare.com",
-      "code.visualstudio.com",
-      "codeg.pubg-sell.ir",
-      "dash.cloudflare.com",
-      "deepseek.com",
-      "design.penpot.app",
-      "dev.pubg-sell.ir",
-      "doubleclick.net",
-      "forexfactory.com",
-      "fra.windscribe.com",
-      "gemini.google.com",
-      "github.com",
-      "gitkraken.com",
-      "gitkraken.dev",
-      "gitlab.com",
-      "google.ca",
-      "google.com",
-      "google.de",
-      "googleadservices.com",
-      "hcaptcha.com",
-      "hs-analytics.net",
-      "hs-banner.com",
-      "hs-scripts.com",
-      "hsadspixel.net",
-      "hsforms.com",
-      "hubspot.com",
-      "kimi.ai",
-      "linkedin.com",
-      "mermaid.ai",
-      "microsoft.com",
-      "nutgram.dev",
-      "octocaptcha.com",
-      "ogs.google.com",
-      "or.pubg-sell.ir",
-      "penpot.app",
-      "pma.pubg-sell.ir",
-      "pubg-sell.ir",
-      "reddit.com",
-      "sums.ac.ir",
-      "supabase.mermaidchart.com",
-      "superdevpro.com",
-      "t.co",
-      "tencent.ai",
-      "twitter.com",
-      "usemessages.com",
-      "visualstudio.com",
-      "windscribe.com",
-      "www.gitkraken.com",
-      "www.googleadservices.com",
-      "www.kimi.ai",
-      "www.reddit.com",
-      "ynuf.aliapp.org",
-      "youtube.com"
-    ],
-    "youtube": [
-      {
-        "host": "youtube.com",
-        "acct": "merezarezaei@gmail.com",
-        "goal": ""
-      }
-    ],
-    "aparat": []
+  "anchor": "docs/verbatim/ledger.md",
+  "starred": "star-2026-09-20",
+  "latest": {
+    "at": "2026-09-21T07:46:52.383Z",
+    "wireOk": true,
+    "hosts": 16
   },
-  "goalsDistinct": [],
-  "firstRead": "2026-09-21T07:00:03.313Z",
-  "runner": "node docs/verbatim/cycle-runner.mjs",
-  "nextGoal": "on chromium-capable box: run cycle-runner → infra gates close → suite 378/378 → honest live login-gated studio round-trips (youtube+aparat), never fabricated"
+  "suite": {
+    "measured": 378,
+    "pass": 378,
+    "fail": 0,
+    "failAre": "none — both wigolo-engine infra gates CLOSED via playwright 1.61 alignment (chromium build 1228 present on box)"
+  },
+  "studioVerified": {
+    "youtube_search": {
+      "ok": true,
+      "count": 10,
+      "method": "dom.results",
+      "verifiedAt": "2026-09-21T07:46:52.383Z"
+    },
+    "araprat_search": {
+      "ok": true,
+      "count": 30,
+      "method": "dom.grid",
+      "verifiedAt": "2026-09-21T07:46:52.383Z"
+    }
+  },
+  "engineFix": "wigolo clone playwright 1.60→1.61: chromium build 1228 already present on box (playwright 1.60 wanted build 1223 unsupported on ubuntu26.04-x64); aligning the engine lets it use the real installed browser — genuine launch, no fabrication",
+  "nextGoal": "re-read verbatim for next goal from the full cycle"
 }

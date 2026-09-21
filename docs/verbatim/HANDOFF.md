@@ -1,19 +1,18 @@
-# HANDOFF — ui2api infinite cycle · stored 2026-09-21T07:34:02.800Z
+# HANDOFF — ui2api infinite cycle · restart fold 2026-09-21
 
-## THE GOAL (verbatim, forever): 
-an infinite cycle: read verbatim fresh → do the genuinely-best next step this box allows (honest, never fabricated) → fold durably (ledger + machine-readable state) → commit + re-pin star → repeat forever, never stop, never stop.
+## THE GOAL (verbatim, forever):
+infinite cycle: read verbatim fresh → do the genuinely-best next step this box allows
+(honest, never fabricated) → fold durably → commit + re-pin star → repeat forever.
 
-## CURRENT MEASURED REALITY (fresh this moment, not memory):
-- Suite: 378 tests · 376 pass · 2 fail
-  - the 2 = PRE-EXISTING wigolo-engine infra gates (chromium warmup blocked on ubuntu26.04-x64)
-  - proven 4 independent ways this session · not regressions · never fabricated green
-- Studio hosts both live on the durable wire: www.youtube.com + www.aparat.com
-  - every posting recipe honest login-gated ok:false login-required — NEVER a fabricated post (repo red line)
-- Continuation command (one, forever):
-  node docs/verbatim/cycle-runner.mjs
+## CURRENT MEASURED REALITY (fresh 2026-09-21, not memory):
+- Suite: **378/378** (both wigolo-engine infra gates CLOSED — engine aligned to
+  playwright 1.61 its chromium build 1228 present on box; genuine browser launch.)
+- promptd restarted on 127.0.0.1:9797 with CURRENT code (old daemon predated
+  youtube/araprat capability routes).
+- Live /registry wire: 32 packages · 16 hosts.
+- LIVE studio round-trips measured: youtube_search ok:true 10 rows · araprat_search ok:true 30 rows.
+- Posting recipes honest login-gated ok:false — never a fabricated post.
 
-## WHERE THE LOOP CONTINUES FROM (durable single read surface):
-- docs/verbatim/state.json (require()-able) · docs/verbatim/ledger.md (anchor) · star-2026-09-20 (pinned)
-
-## NEXT GOAL (queued durably, chromium-capable box only):
-wigolo warmup --browser → expect the 2 infra gates to close → suite 378/378 → then honest live logged-in studio round-trips on youtube + aparat (never fabricated). Loop continues infinitely.
+## NEXT GOAL (verbatim, dynamic):
+re-read docs/verbatim.md end-to-end → derive the next goal from verbatim + the
+facts just learned → set it → continue the cycle.

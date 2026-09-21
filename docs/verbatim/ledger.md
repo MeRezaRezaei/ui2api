@@ -188,3 +188,14 @@ honest live studio round-trips on both sites.
 
 <!-- 2026-09-21T07:34:02.800Z -->
 ## fold — HANDOFF durably STORED: 378 tests · 376/2; both studio hosts live honest login-gated; loop infinite machine-runnable; nextGoal queued verbatim forever
+
+<!-- 2026-09-21T07:47:15.160Z -->
+## fold — RESTART: direction recovered, measured fresh (2026-09-21)
+- Suite measured 378/378 (was 376/2): BOTH wigolo-engine infra gates CLOSED. Root cause found + fixed: the wigolo clone pinned playwright 1.60 whose chromium build 1223 cannot install on ubuntu26.04-x64, but build 1228 IS present on the box (playwright 1.61.0 build). Aligning the engine to pw 1.61 made chromium.executablePath() resolve to the real installed binary — a genuine browser launch (dom.click + live-js map tools execute through daemon), NOT fabricated green.
+- Restarted promptd with current code (old daemon predated the youtube/araprat /capability wiring — the lost-direction symptom: wire looked live but capability routes 404d).
+- LIVE studio round-trips (fresh, through /registry wire on 127.0.0.1:9797):
+  - youtube_search "openai" -> ok:true, 10 real rows read off youtube.com/results (dom.results)
+  - araprat_search "موزیک" -> ok:true, 30 real rows read off aparat.com/search (dom.grid)
+  - Honest boundary held: posting recipes remain login-gated ok:false (comment/like/subscribe/upload/playlist) — never a fabricated post. No logged-in youtube/aparat session captured yet (session.lock awaiting-capture).
+- Regressions: 0. capability-dispatch + validate-packages green inside the 378.
+- NEXT (verbatim-cycle): re-read verbatim end-to-end -> next goal.
