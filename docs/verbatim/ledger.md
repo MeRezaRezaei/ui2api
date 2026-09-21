@@ -217,3 +217,9 @@ honest live studio round-trips on both sites.
 - NOT a fabricated green: executor path exercised against the RUNNING daemon and returned real data; the branch is local -> pushed to fork (github.com/MeRezaRezaei/OmniRoute).
 - DEPLOYMENT GAP (honest): the live OmniRoute (/opt/OmniRoute, NODE_ENV=production, PORT=20128) runs release/v3.8.50 WITHOUT the branch; package.json is locally modified on the live checkout and overlaps the branch -> activate by merging into release + restarting the service (user decision; do NOT touch live checkout directly). Live DB has NO ui2api provider_connections yet (read-only verified).
 - NEXT: user decides whether to merge+restart live OmniRoute, or continue the verbatim cycle to the next goal.
+
+<!-- 2026-09-21T08:47:08.394Z -->
+## fold — USER OVERRIDE: OmniRoute is BROKEN on this host — do NOT touch it until told otherwise (2026-09-21)
+- The user said: "omni route of my host is broken and until the next time i tell you you shuld continue without it and store this fact in verbatim so you dont search for omni again".
+- RULE (verbatim-anchored, binding until explicitly lifted): never search for, probe, deploy to, merge into, restart, or otherwise touch /opt/OmniRoute or any OmniRoute worktree/DB. The prior fold's OmniRoute integration branch (feat/ui2api-providers) is pushed to the fork and VERIFIED, but activation on THIS host is DEFERRED INDEFINITELY.
+- The infinite cycle continues WITHOUT OmniRoute: next goals must come from the rest of docs/verbatim.md (ui2api repo itself, capabilities, browser/session work, packages, per-site verification, etc.).
