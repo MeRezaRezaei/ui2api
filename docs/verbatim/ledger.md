@@ -199,3 +199,11 @@ honest live studio round-trips on both sites.
   - Honest boundary held: posting recipes remain login-gated ok:false (comment/like/subscribe/upload/playlist) — never a fabricated post. No logged-in youtube/aparat session captured yet (session.lock awaiting-capture).
 - Regressions: 0. capability-dispatch + validate-packages green inside the 378.
 - NEXT (verbatim-cycle): re-read verbatim end-to-end -> next goal.
+
+<!-- 2026-09-21T08:17:37.745Z -->
+## fold — youtube studio POSTING surface implemented; login-bound measured (2026-09-21)
+- Implemented + dispatched the youtube posting surface on /capability/youtube: youtube_comment, youtube_like, youtube_subscribe, youtube_upload, youtube_playlist_add (were "unknown youtube capability"). The runner now has a vault-account ladder in openPage(): data/sessions/<host>/<slug>/ first, then legacy flat snapshot, then cookie file.
+- Live wire through the restarted daemon (pty_38b6615d): youtube_search ok:true 10 rows (re-verified); youtube_transcript honest no-transcript-button on the probe video.
+- HONEST MEASUREMENT (never fabricated): a real account vault exists on this box (data/sessions/youtube.com/merezarezaei@gmail.com/, source=import from /home/me/.config/google-chrome, 18 cookies incl SID/SAPISID/HSID/LOGIN_INFO, valid to 2027) — but Google auth cookies are BROWSER-BOUND. Replaying the vault OR a real Chrome profile copy into fresh ephemeral Playwright contexts renders ANONYMOUS (Sign-in links present, no avatar) and repeated drives of the watch page trip the "Sign in to confirm you're not a bot" interstitial. Posting therefore needs the user's OWN real Chrome attached (UI2API_ATTACH_PORT / live real profile), exactly the tencent-aistudio "real-profile ONLY" pattern. session.lock.json updated to record this honestly (status stays awaiting-capture — a usable locked session does not exist yet).
+- Suite: npm run test:unit 378/378 pass/0 fail (capability-dispatch 20/20 + validate-packages 245/245 in the subset). npm run build clean.
+- NEXT (verbatim-cycle): re-read verbatim -> next goal. Posting verification requires a real attached Chrome (user action) or moving to the next verbatim chunk.

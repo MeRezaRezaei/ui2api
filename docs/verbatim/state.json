@@ -2,7 +2,7 @@
   "anchor": "docs/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
-    "at": "2026-09-21T07:46:52.383Z",
+    "at": "2026-09-21T08:17:29.450Z",
     "wireOk": true,
     "hosts": 16
   },
@@ -10,22 +10,32 @@
     "measured": 378,
     "pass": 378,
     "fail": 0,
-    "failAre": "none — both wigolo-engine infra gates CLOSED via playwright 1.61 alignment (chromium build 1228 present on box)"
+    "failAre": "none"
   },
-  "studioVerified": {
-    "youtube_search": {
-      "ok": true,
-      "count": 10,
-      "method": "dom.results",
-      "verifiedAt": "2026-09-21T07:46:52.383Z"
+  "fold20260921": {
+    "title": "youtube studio POSTING surface implemented + login-bound measured",
+    "postingCapsImplemented": [
+      "youtube_comment",
+      "youtube_like",
+      "youtube_subscribe",
+      "youtube_upload",
+      "youtube_playlist_add"
+    ],
+    "vaultAccount": {
+      "host": "youtube.com",
+      "slug": "merezarezaei@gmail.com",
+      "source": "import",
+      "capturedAt": "2026-09-16T18:21:15.850Z"
     },
-    "araprat_search": {
-      "ok": true,
-      "count": 30,
-      "method": "dom.grid",
-      "verifiedAt": "2026-09-21T07:46:52.383Z"
+    "measured": "Google auth cookies are browser-bound (app-bound encryption): replaying the vault OR a real Chrome profile copy into fresh ephemeral contexts renders anonymous (Sign-in links, no avatar) and repeated drives trip the 'Sign in to confirm you're not a bot' interstitial. Posting requires the user's own real Chrome attached (UI2API_ATTACH_PORT / live profile), exactly like tencent-aistudio. Never fabricated a post.",
+    "liveWire": {
+      "youtube_search": {
+        "ok": true,
+        "count": 10
+      },
+      "daemonRestarted": true,
+      "daemonPty": "pty_38b6615d"
     }
   },
-  "engineFix": "wigolo clone playwright 1.60→1.61: chromium build 1228 already present on box (playwright 1.60 wanted build 1223 unsupported on ubuntu26.04-x64); aligning the engine lets it use the real installed browser — genuine launch, no fabrication",
-  "nextGoal": "re-read verbatim for next goal from the full cycle"
+  "nextGoal": "re-read verbatim -> next goal (studio surface now implemented; posting needs a real attached Chrome session to verify — candidate: attach or tencent-style real-profile verification, or move to the next verbatim chunk)"
 }
