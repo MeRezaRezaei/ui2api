@@ -101,5 +101,35 @@
     "fixed": [
       "G1 gemini lock path -> vault"
     ]
+  },
+  "loginUX": {
+    "at": "2026-09-21T09:48:29.158Z",
+    "scan": {
+      "roots": 1,
+      "sites": 39,
+      "knownPresent": true,
+      "sampleCookies": {
+        "gemini": 4,
+        "deepseek": 3,
+        "kimi": 3,
+        "tencent": 3
+      }
+    },
+    "accountsServed": {
+      "kimi": true,
+      "gemini": true,
+      "deepseek": true,
+      "tencent-aistudio": true
+    },
+    "xhost": {
+      "detectDisplayInfoFixed": true,
+      "liveDetect": {
+        "display": ":10",
+        "source": "socket"
+      },
+      "ui2apiUserExists": true,
+      "relaxDisplayLock": "needs session user (xhost: unable to open display :0) — documented, not faked"
+    },
+    "suite": "381/381"
   }
 }

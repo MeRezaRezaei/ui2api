@@ -239,3 +239,14 @@ honest live studio round-trips on both sites.
 - DONE: fresh readiness audit written to docs/AUDIT.md — verdict GO for v1; A gates (build clean, test:unit 380/380, npm test INTEGRATION OK, validate-packages 211, capability-dispatch 18), B two execution models, C registry+HTTP surface (all re-run live today), D security red lines re-grepped, E the user's explicit v1 gate GEMINI END-TO-END VERIFIED LIVE: one-shot prompt answered PONG (10 reads, stable) AND /v1/chat/completions model=gemini answered OK (not fabricated).
 - GAPS found (none v1-blocking, honest): G1 stale lock path (FIXED: gemini/session.lock.json path -> data/sessions vault account + legacyPath kept + audit note); G2 manifest status under-maintained (/registry shows 'unknown' for live-verified packages — recommend verified flag as future work, not done to avoid schema churn); G3 live-proofs not machine-checkable.
 - All audit PASSes re-run, not memory. Probe tmp files deleted.
+
+<!-- 2026-09-21T09:48:29.158Z -->
+## fold — v1 LOGIN UX end-to-end VERIFIED + xhost display-detection FIX (2026-09-21, verbatim 1495)
+- WAS: login UX built (commit 0c0999b) but unverified end-to-end; detectDisplayInfo blindly returned DISPLAY || ':0'.
+- VERIFIED live (real, not fabricated):
+  1. profile scan -> real OS Chrome profiles + site index: 1 root (/home/me/.config/google-chrome), 39 sites with cookie counts (gemini/kimi/deepseek/tencent [KNOWN]);
+  2. identity-keyed vault + /accounts?site= served: kimi/gemini/deepseek/tencent-aistudio all under merezarezaei@gmail.com (source import), CLI profile list works;
+  3. xhost boundary: detectDisplayInfo FOUND the box's display; ui2api system user EXISTS (home /home/ui2api);
+  4. **BUG FOUND + FIXED**: detectDisplayInfo fell back to ':0' which on this box is the COSMIC-GREETER display — the real session owns X10/X20. Fixed: scan /tmp/.X11-unix/ for the socket owned by current euid (data fallback ':0' last). Live re-probe now returns '{"display":":10","source":"socket"}'. +1 unit test (enforce source shape + socket/fallback contract).
+  5. xauth/libX11 relaxDisplayLock can't be run as remote user (xhost: unable to open display :0) — honest boundary: display relaxation needs the session user; documented not faked.
+- suite 381/381 + build clean. tmp probe files deleted.

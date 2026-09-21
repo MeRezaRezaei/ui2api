@@ -1,4 +1,4 @@
-# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #6 (first-release readiness AUDIT)
+# HANDOFF — ui2api infinite cycle · fold 2026-09-21 #7 (v1 login UX verified + xhost fix)
 
 ## THE GOAL (verbatim, forever):
 infinite cycle: read verbatim fresh → do the genuinely-best next step this box allows
@@ -12,32 +12,39 @@ integration branch (feat/ui2api-providers) is pushed to the fork and VERIFIED
 but activation is deferred indefinitely. The cycle continues WITHOUT OmniRoute.
 
 ## CURRENT MEASURED REALITY (fresh 2026-09-21, not memory):
-- ui2api suite: **380/380** (test:unit) · build clean · `npm test` INTEGRATION OK.
-- **FIRST-RELEASE READINESS AUDIT DONE** (verbatim 1540/1545/475) — fresh report in
-  **docs/AUDIT.md**, verdict **GO for v1**, every PASS re-run live today:
-  - Gates: build clean, 380/380 unit, integration OK, validate-packages 211,
-    capability-dispatch 18.
-  - **Gemini e2e (the user's explicit v1 gate) VERIFIED LIVE**: one-shot ChatDriver
-    prompt answered **PONG** (10 reads, stable) AND `/v1/chat/completions`
-    model=gemini answered **OK** (real, not fabricated). 11 models on /v1/models,
-    /registry 32 packages, /capabilities serves kimi+deepseek+gemini.
-  - Security red lines re-grepped: ssrf.ts, trust gate, bearer gate, data/ gitignored.
-  - **Gaps (none v1-blocking, honest)**: G1 stale lock path — FIXED
-    (gemini/session.lock.json path → data/sessions vault, legacyPath kept);
-    G2 manifest status under-maintained (future: verified flag in manifest);
-    G3 live-proofs not machine-checkable.
-- capability-friction reflection LIVE (fold #5): kimi ok:true tier Upgrade models
-  [K3,K3 Swarm,K2.8,Instant]; deepseek ok:true abilities DeepThink/Search.
-- youtube POSTING surface implemented+dispatched, login-bound honest (real Chrome).
-- Disk: root fs freed ~24G earlier today (npm/huggingface/pip caches); watch in folds.
+- ui2api suite: **381/381** (test:unit) · build clean.
+- **V1 LOGIN UX VERIFIED END-TO-END** (verbatim 1495 "the exact thing i think i
+  need before calling the first version of this app done"):
+  1. `profile scan` live → real OS Chrome root
+     (/home/me/.config/google-chrome) + 39-site cookie index (gemini/kimi/
+     deepseek/tencent [KNOWN]).
+  2. Identity-keyed vault + `GET /accounts?site=` serve all accounts
+     (merezarezaei@gmail.com under kimi/gemini/deepseek/tencent-aistudio,
+     source import); `profile list <host>` works.
+  3. xhost boundary: detectDisplayInfo finds the box's display; `ui2api`
+     system user EXISTS (home /home/ui2api).
+  4. **BUG FOUND + FIXED**: detectDisplayInfo blind ':0' fallback was the
+     COSMIC-GREETER display on this box; real session = X10/X20. Now scans
+     /tmp/.X11-unix/ for the socket owned by current euid (':0' last-resort).
+     Live re-probe → {"display":":10","source":"socket"}. +1 unit test.
+  5. Honest boundary: xhost/relaxDisplayLock needs the interactive session
+     user (xhost: unable to open display :0 for a non-session shell) —
+     documented, NOT faked.
+- First-release readiness AUDIT done (fold #6): docs/AUDIT.md, verdict GO,
+  gemini e2e verified live (PONG one-shot + /v1/chat/completions OK).
+- capability-friction reflection LIVE (fold #5): kimi + deepseek ok:true.
+- youtube POSTING surface implemented+dispatched (login-bound honest).
+- Disk: freed ~24G earlier (caches); watch in folds.
 
 ## NEXT GOAL (verbatim, dynamic):
 re-read docs/verbatim.md end-to-end (NO OmniRoute) → derive the next genuine-best
-step for the ui2api repo itself. Audit left these actionable threads:
-(a) login UX — verbatim 1495 "the exact thing i think i need before calling the
-    first version of this app done" — xhost/ui2api-user + OS Chrome-profile
-    scan/import + per-account vault ALREADY BUILT (commit 0c0999b) but the end-user
-    end-to-end (xhost display-share click-through on an unattended box) can be
-    verified/documented as the v1 onboarding;
-(b) manifest `verified` flag so /registry reflects ground truth (G2);
-(c) per-site capability completion beyond the 3 live-verified (kimi/deepseek/gemini).
+step for the ui2api repo itself. Threads now measured:
+(a) manifest `verified` flag so /registry reflects ground truth and proofs are
+    machine-checkable (audit G2/G3);
+(b) per-site capability completion beyond kimi/deepseek/gemini (youtube,
+    tencent-aistudio, chatgpt, claude … live-roundtrip candidates);
+(c) xhost DISPLAY-detect fix surfaced a testable UX thread: a small
+    detectDisplayInfo unit exposing the socket scan (already done) — next could
+    be the ui2api-user data DIR routing verification (storage under
+    /home/ui2api vs current user, verbatim's 'stored in the ui2api user not the
+    current user').
