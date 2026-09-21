@@ -185,3 +185,6 @@ honest live studio round-trips on both sites.
 ## fold — rebuilt context from ALL real session records fresh: 65 file(s) across 65 host dir(s) decoded (youtube+aparat included): ["127.0.0.1","accounts.google.com","aistudio.tencent.ai","api.gitkraken.com","bing.com","c.bing.com"]
 - goals distinct: (none)
 - posting always honest login-gated ok:false, never fabricated
+
+<!-- 2026-09-21T07:34:02.800Z -->
+## fold — HANDOFF durably STORED: 378 tests · 376/2; both studio hosts live honest login-gated; loop infinite machine-runnable; nextGoal queued verbatim forever
