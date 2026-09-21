@@ -2,7 +2,7 @@
   "anchor": "docs/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
-    "at": "2026-09-21T08:47:13.458Z",
+    "at": "2026-09-21T09:35:00.418Z",
     "wireOk": true,
     "hosts": 16
   },
@@ -43,5 +43,39 @@
     "branch": "feat/ui2api-providers (pushed to fork, VERIFIED prior fold)",
     "HOST_STATUS": "BROKEN — user override 2026-09-21: do NOT search for, touch, deploy to, merge into, or restart OmniRoute until the user explicitly says otherwise. RULE stored in verbatim.",
     "activation": "FOREVER DEFERRED on this host until lifted. Continuing verbatim cycle without OmniRoute."
+  },
+  "capabilityFriction": {
+    "goalAt": "2026-09-21T09:35:00.418Z",
+    "kimi": {
+      "ok": true,
+      "tier": "Upgrade",
+      "models": [
+        "K3",
+        "K3 Swarm",
+        "K2.8",
+        "Instant"
+      ],
+      "modelsMethod": "dom",
+      "note": "model-select-trigger -> button.model-item; membership-upgrade tier signal"
+    },
+    "deepseek": {
+      "ok": true,
+      "tier": null,
+      "models": [],
+      "abilities": [
+        {
+          "id": "reasoner",
+          "label": "DeepThink",
+          "on": false
+        },
+        {
+          "id": "web_search",
+          "label": "Search",
+          "on": true
+        }
+      ],
+      "note": "no model picker in shell; toggle-driven abilities; false-positive 'rate limit' from sidebar title fixed 2026-09-21"
+    },
+    "suite": "380/380"
   }
 }

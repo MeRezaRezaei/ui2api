@@ -223,3 +223,12 @@ honest live studio round-trips on both sites.
 - The user said: "omni route of my host is broken and until the next time i tell you you shuld continue without it and store this fact in verbatim so you dont search for omni again".
 - RULE (verbatim-anchored, binding until explicitly lifted): never search for, probe, deploy to, merge into, restart, or otherwise touch /opt/OmniRoute or any OmniRoute worktree/DB. The prior fold's OmniRoute integration branch (feat/ui2api-providers) is pushed to the fork and VERIFIED, but activation on THIS host is DEFERRED INDEFINITELY.
 - The infinite cycle continues WITHOUT OmniRoute: next goals must come from the rest of docs/verbatim.md (ui2api repo itself, capabilities, browser/session work, packages, per-site verification, etc.).
+
+<!-- 2026-09-21T09:35:00.418Z -->
+## fold — capability-friction reflection WIRED LIVE for kimi + deepseek (2026-09-21)
+- GOAL (verbatim 2026-09-16: "all users does not have the same ability... find a way to let us know characteristics of the site we are making api for it so it lets us adjust to its situations later... do your research and solve this friction").
+- WAS: the reflection surface (/capabilities?site=&account=, profile capabilities) existed but only gemini had a fingerprint (and it was a signed-out probe); kimi + deepseek probed to ok:false 'nothing readable'.
+- DONE: live-DOM probe of kimi + deepseek via vault-replayed browser; added abilityToggles dimension to capability-probe (toggle-driven abilities with id/selector/label/selectedClass + on/off + present, ok when present) + profile capability blocks for both sites with restrictionMarkers; 2 new unit tests (380/380).
+- VERIFIED (real, not fabricated): kimi fingerprint ok:true — tier 'Upgrade' (button.membership-upgrade), models [K3, K3 Swarm, K2.8, Instant(selected)] (model-select-trigger -> button.model-item), restriction upgrade. deepseek ok:true — tier unknown (honest, no badge), abilities [reasoner DeepThink off, web_search Search on] (ds-toggle-button + ds-toggle-button--selected), restrictions [] after a FALSE-POSITIVE fix (bare 'rate limit' matched a sidebar title 'Fix GitHub Rate Limit...'; tightened to full banner phrases).
+- HTTP /capabilities verified for both sites via running promptd.
+- Rules honored: nothing fabricated; unreadable stays unknown; selector tuning in profile JSON not code guesses; probe tmp files deleted.
