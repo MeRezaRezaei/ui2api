@@ -77,5 +77,29 @@
       "note": "no model picker in shell; toggle-driven abilities; false-positive 'rate limit' from sidebar title fixed 2026-09-21"
     },
     "suite": "380/380"
+  },
+  "audit": {
+    "at": "2026-09-21T09:43:06.582Z",
+    "verdict": "GO for v1",
+    "suite": "380/380",
+    "integration": "INTEGRATION OK",
+    "geminiEndToEnd": {
+      "oneShot": "PONG (10 reads, stable)",
+      "chatCompletions": "OK",
+      "verifiedLive": true
+    },
+    "security": {
+      "ssrf": true,
+      "trustGate": true,
+      "bearerToken": true,
+      "dataGitignored": true
+    },
+    "gaps": [
+      "G2 status under-maintained (future: verified flag)",
+      "G3 proofs not machine-checkable"
+    ],
+    "fixed": [
+      "G1 gemini lock path -> vault"
+    ]
   }
 }

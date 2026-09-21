@@ -232,3 +232,10 @@ honest live studio round-trips on both sites.
 - VERIFIED (real, not fabricated): kimi fingerprint ok:true — tier 'Upgrade' (button.membership-upgrade), models [K3, K3 Swarm, K2.8, Instant(selected)] (model-select-trigger -> button.model-item), restriction upgrade. deepseek ok:true — tier unknown (honest, no badge), abilities [reasoner DeepThink off, web_search Search on] (ds-toggle-button + ds-toggle-button--selected), restrictions [] after a FALSE-POSITIVE fix (bare 'rate limit' matched a sidebar title 'Fix GitHub Rate Limit...'; tightened to full banner phrases).
 - HTTP /capabilities verified for both sites via running promptd.
 - Rules honored: nothing fabricated; unreadable stays unknown; selector tuning in profile JSON not code guesses; probe tmp files deleted.
+
+<!-- 2026-09-21T09:43:06.582Z -->
+## fold — first-release readiness AUDIT (2026-09-21, verbatim 1540/1545 + 475)
+- WAS: docs/AUDIT.md was the M1-M8-era report (6/6 unit; predates v1-era capabilities/registry/promptd).
+- DONE: fresh readiness audit written to docs/AUDIT.md — verdict GO for v1; A gates (build clean, test:unit 380/380, npm test INTEGRATION OK, validate-packages 211, capability-dispatch 18), B two execution models, C registry+HTTP surface (all re-run live today), D security red lines re-grepped, E the user's explicit v1 gate GEMINI END-TO-END VERIFIED LIVE: one-shot prompt answered PONG (10 reads, stable) AND /v1/chat/completions model=gemini answered OK (not fabricated).
+- GAPS found (none v1-blocking, honest): G1 stale lock path (FIXED: gemini/session.lock.json path -> data/sessions vault account + legacyPath kept + audit note); G2 manifest status under-maintained (/registry shows 'unknown' for live-verified packages — recommend verified flag as future work, not done to avoid schema churn); G3 live-proofs not machine-checkable.
+- All audit PASSes re-run, not memory. Probe tmp files deleted.
