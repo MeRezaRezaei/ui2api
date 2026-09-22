@@ -1952,3 +1952,9 @@ use the goal skill and first i need you to find out all my past verbatim in this
 [ses_f3d1e5e6] omni route of my host is broken and until the next time i tell you you shuld continue without it and store this fact in verbatim so you dont search for omni again
 
 ---
+
+<!-- 2026-09-21T18:14:00.000Z -->
+[ses_f3b813f7] you are wrong ui2api has several ways to copy a user chrome cookie and local storage and store them somewhere else to let it later on inject them in chrome for making auto login and you must add this message to verbatims to let you know it and also i did copy my real chrome to let ui2api separate linux user use the thing for doing its job behind the scene without the need to open chrome in xhost + mode so all is there you just did not investigate well
+
+<!-- 2026-09-21T19:20:00.000Z -->
+[ses_f3b813f7] be careful about resources your temp files filled the storage clear them and store this to verbatim to remember it is a kind of work that needs resources and you cant use them full

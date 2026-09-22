@@ -309,3 +309,12 @@ honest live studio round-trips on both sites.
 - Docs: docs/ENGINE.md "JS-function-indexed execution (the call mode)" — second execution mode vs UI path.
 - Tests: test/js-exec.test.ts 6 hermetic (mock page; ok/call-args/throw/absent-function/reload-after-success/never-reload-after-failure). Suite 418 -> 424 pass 0 fail; tsc clean; build clean.
 - HONEST NOT-YET: no live indexed call verified this fold (criterion #2 = honest note; next fold should attach real Chrome / session-locked runner to prove one site ok:true).
+
+<!-- 2026-09-21T14:51:13.761Z -->
+## wave — GOAL 1 capture/replay waves (2026-09-21, cycles under fold #17)
+- wave-17 recon: gemini vault data/sessions/gemini.google.com/merezarezaei@gmail.com/ reachable headed (DISPLAY=:20, UI2API_CHROME=1); promptd NOT running; no attach port.
+- harness scripts/live-verify-js-exec.ts built (execJsFunction seam only, VERIFIED-INDEXED-CALL only on ok && networkHits>0).
+- ROUND 1 (honest VERIFY-FAILED): page.evaluate(PAGE_JS_CALL-as-string, arg) returned undefined on playwright 1.62.1 -> result.ok threw BEFORE any in-page call. A REAL seam bug, caught by honest verification, not fabricated.
+- FIX: js-exec.ts evaluate now wraps PAGE_JS_CALL via new Function (mirrors gemini-rpc proven live pattern); test mock now models real playwright string-evaluate semantics + regression test; suite 418 -> 425/425 (tsc clean, build clean).
+- ROUND 2 (honest VERIFY-FAILED): bug DEAD — real page functions called with correct arg binding (gbar_.la -> UA string); reload-after-success LIVE-OBSERVED (navigationStart +2771ms, readyState complete — the verbatim refresh rule proven live). But 40 read candidates were gbar_ toolbar glue (constants, networkHits=0); default_BardChatUi (real app root, 5706 fns) minified without readable read names; NO captured js-function index exists on disk to replay.
+- GAP (honest): criterion #1 needs a CAPTURED indexed js-function (with network correlation) — the verbatim step "finding out and indexing the list of js functions the actual site has". Next wave: capture real js-function+network pairs by driving REAL UI actions through instrumented roots (gemini send-prompt, kimi open-conversations), then replay through the seam.
