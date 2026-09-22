@@ -1965,3 +1965,9 @@ use the goal skill and first i need you to find out all my past verbatim in this
 [ses_f3b813f7] there are some commands in the ui2api that we built for copying my current chrome data dir to ui2api and ingest it to the system so you dont need to use login anywhere this is the only login system we need for now and its in place add this text to verbatims too and continue on it. use the copy of my official chrome to access the loged in acocunts using the local sotrage and cooekie rebuild
 
 ---
+
+<!-- 2026-09-22T11:00:00.000Z -->
+[user] if all sites work including aparat youtube the three ai kimi tendcent hy3 deepseek and gemini google search we are done and i think it was just the begining now you should get back double check and code audoit them also store this as your next verbatim
+
+<!-- 2026-09-22T11:00:00.100Z -->
+[intent-mapped] Final-success definition (DONE gate): ALL of these must work live — aparat, youtube, kimi, tencent-aistudio (tendcent), hy3, deepseek, gemini, google search (+ google AI Mode). If they all work, the project is done-v1 ("it was just the beginning" — the door is open to more sites). New task: go BACK through the whole site surface, double-check + code-audit every one of them (package manifest/profile/session.lock/metadata, runner wiring, http capability route, dispatch sync, honest live verification), store this as the next verbatim (rels it now IS the next verbatim), fix any gaps found, and report the honest per-site status matrix. Never claim a site works without a live round-trip.
