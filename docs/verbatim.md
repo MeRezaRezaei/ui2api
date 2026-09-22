@@ -1971,3 +1971,8 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-22T11:00:00.100Z -->
 [intent-mapped] Final-success definition (DONE gate): ALL of these must work live — aparat, youtube, kimi, tencent-aistudio (tendcent), hy3, deepseek, gemini, google search (+ google AI Mode). If they all work, the project is done-v1 ("it was just the beginning" — the door is open to more sites). New task: go BACK through the whole site surface, double-check + code-audit every one of them (package manifest/profile/session.lock/metadata, runner wiring, http capability route, dispatch sync, honest live verification), store this as the next verbatim (rels it now IS the next verbatim), fix any gaps found, and report the honest per-site status matrix. Never claim a site works without a live round-trip.
+
+---
+
+<!-- 2026-09-22T14:00:00.000Z -->
+[user] make sure things will work smooth we need them all working full map of functions to api to ui
