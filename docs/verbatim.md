@@ -1958,3 +1958,10 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-21T19:20:00.000Z -->
 [ses_f3b813f7] be careful about resources your temp files filled the storage clear them and store this to verbatim to remember it is a kind of work that needs resources and you cant use them full
+
+---
+
+<!-- 2026-09-22T07:10:00.000Z -->
+[ses_f3b813f7] there are some commands in the ui2api that we built for copying my current chrome data dir to ui2api and ingest it to the system so you dont need to use login anywhere this is the only login system we need for now and its in place add this text to verbatims too and continue on it. use the copy of my official chrome to access the loged in acocunts using the local sotrage and cooekie rebuild
+
+---
