@@ -1976,3 +1976,8 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-22T14:00:00.000Z -->
 [user] make sure things will work smooth we need them all working full map of functions to api to ui
+
+---
+
+<!-- 2026-09-22T16:30:00.000Z -->
+[user] the 429 is resolved just do full power. in fact store to verbatim to know the 429 is upstream problem not yours you must always do full power

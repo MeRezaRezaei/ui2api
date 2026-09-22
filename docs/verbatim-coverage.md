@@ -8,7 +8,7 @@ compaction, and at every session/resume.
 
 Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across docs/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
-Current state (verified 2026-09-22, fold #19 / GOAL 12): `docs/verbatim.md` = **1978 lines**; the tail (:1950-1978) holds the five 2026-09-21/22 blocks — six chunks (omni-route-broken :1952, copy-chrome login directive :1957, temp hygiene :1960, copy+ingest-only-login :1965, final DONE gate :1970, full map :1978). All six are tracked in the chunk table below; four goals (8-11) shipped against them. Goals index now carries 12 goals.
+Current state (verified 2026-09-22, fold #19 / GOAL 12): `docs/verbatim.md` = **1983 lines**; the tail (:1950-1982) holds the five 2026-09-21/22 blocks — seven chunks (omni-route-broken :1952, copy-chrome login directive :1957, temp hygiene :1960, copy+ingest-only-login :1965, final DONE gate :1970, full map :1978, full-power/429 upstream directive :1982 — GOAL 13 era: the 429 rate limits observed on subagent dispatch are UPSTREAM provider problems, not ours; always proceed at full power). All seven are tracked in the chunk table below; goals (8-11) shipped against the first six. Goals index now carries 12 goals + GOAL 13 in flight.
 
 ## Chunk table
 
@@ -90,4 +90,4 @@ Composer map packages, `src/generator/lang-php.ts`, `80c14d7`); no second
 concrete language was ever named. OmniRoute work is user-deferred (:1952
 "continue without it") — no OmniRoute chunk is an open product item. Standing
 instruction unchanged: when a goal is done, read the next verbatim chunk, swap
-the goal, and continue rather than stop.
+the goal, and continue rather than stop.| 2026-09-22 full-power directive: "the 429 is resolved just do full power. in fact store to verbatim to know the 429 is upstream problem not yours you must always do full power" (:1982) | done (recorded) | 429 rate limits on subagent dispatch are UPSTREAM provider limits — never treat as our fault or throttling; retry promptly at full power. Recorded verbatim.md:1982 |
