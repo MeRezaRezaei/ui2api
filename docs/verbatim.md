@@ -2040,3 +2040,8 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-24T00:00:00.000Z -->
 [user] this is a new verbatim and its indicating we need a separtion of concern about the codes that runs the actions needed for ui 2 api and the way the actions happen in fact the chrome wigolo palyright are the tools and the actions are inside a chrome owned by another uesr separte form the humman user and is using some tricks to keep logied in sessions so the fact is the procces of making things ready is too costly but does not say anything about how the codes must do inisde a site but in order to be able to use the pakcage we should make things ready for checking if requiresmets os level is rady and working or on hold hot ready to use so and its the last part of this so now read the full git history and find out the jorunay we passed to be able to make this and using that you can spot my words and what exactly i want now store this verbatim along side other verbatims and index it along side other verbatims and if you did not index rest of verbatims do it too and continue doing what i asked using the skill
+
+---
+
+<!-- 2026-09-24T01:00:00.000Z -->
+[user] something intrupted us jsut make sure you extract all verbatims index them and continue the work
