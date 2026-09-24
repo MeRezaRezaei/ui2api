@@ -67,6 +67,8 @@ Session lineage:
 | 2026-09-22T14:00 | user | make sure things will work smooth we need them all working full map of functio |
 | 2026-09-22T16:30 | user | the 429 is resolved just do full power. in fact store to verbatim to know the  |
 | 2026-09-23T11:00 | user | ok good lets just continue the porject add this to verbatims and start new pha |
+| 2026-09-24T00:0 | user | new verbatim — separation of concern runner-vs-actions; chrome/wigolo/playwright are the tools, actions inside a chrome owned by another (ui2api) user; making things ready too costly; OS-level requirements readiness check ready/working/on-hold/not-ready; its the last part; read full git history; index all verbatims |
+| 2026-09-24T01:0 | user | something intrupted us — extract all verbatims, index them, continue the work |
 | 2026-09-23T11:00 | intent-mapped | New phase (post-GOAL 5 npm publish): "zero to sell" production-readiness cycle |
 ---
 
