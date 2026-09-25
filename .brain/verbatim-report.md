@@ -1,12 +1,13 @@
 # ui2api — Verbatim cycle report (goal vs reality)
 
-**Last refreshed:** 2026-09-25 · **GOAL 76 (fold #28)** · **Verdict: stop condition NOT met — the
-cycle continues** (empty-pass counter 0/3 — GOALs 74/75/76/77 were all non-empty extractions)
+**Last refreshed:** 2026-09-25 · **fold #31 (GOALs 81-86 shipped; GOAL 87 in flight)** · **Verdict: stop condition NOT met — the
+cycle continues** (empty-pass counter 0/3 — rounds N+45/N+46 returned five real goals; GOAL 87 implementing, three
+extractions in flight)
 
 > Refreshed from the fold-#19 close (2026-09-22). Stale claims explicitly corrected, never
 > dropped: the fold-#19 "Cycle verdict: stop condition met" was FALSE (counter 0/3, and
-> GOALs 70-77 have flipped since); "14 goals shipped" → **77 goals (74 [x] / 3 open)**;
-> "test:unit 577/577" → **810 (809 pass + 1 env skip, 44 suites)**; "GOAL 5 npm publish
+> GOALs 70-86 have flipped since); "14 goals shipped" → **86 goals (82 [x] / 3 open)**;
+> "test:unit 577/577" → **844 (843 pass + 1 env skip, 44 suites)**; "GOAL 5 npm publish
 > PARTIAL … E403, unblock = user TOTP" → **DONE, `ui2api@0.2.0` live on npm** (published via
 > the bypass-2FA connector, GOALs 5/14/18 flips).
 
@@ -25,9 +26,9 @@ cycle continues** (empty-pass counter 0/3 — GOALs 74/75/76/77 were all non-emp
 
 ## Plan vs actual (one line per goal — management by exception)
 
-**77 goals — 74 ✓ / 3 open.** Suite chain (measured this fold): `npx tsc --noEmit` 0 / `npm run build` 0 /
+**86 goals — 82 ✓ / 3 open.** Suite chain (measured this fold, 2026-09-25): `npx tsc --noEmit` 0 / `npm run build` 0 /
 `npm run check:verbatim` OK (247 markers → 52 machine-noise → 195 rows) / `npm run check:verbatim:goals`
-OK (2/2) / `npm run test:unit` **810 (809 pass + 1 env skip, 44 suites)** / `npm test` INTEGRATION OK.
+OK (2/2) / `npm run test:unit` **844 (843 pass + 1 env skip, 44 suites)** / `npm test` INTEGRATION OK.
 CI: EXTERNALLY BLOCKED on the repo billing gate (last green 36100660318 = GOAL 49) — flips proceed on
 local-gate evidence per user decision.
 
@@ -112,7 +113,16 @@ local-gate evidence per user decision.
 - ✓ GOAL 74 — standing committed verifier scripts/verify-verbatim-index.mjs (P1..P5)
 - ✓ GOAL 75 — verifier wired into the documented gate chain (check:verbatim + check:verbatim:goals)
 - ✓ GOAL 76 — this report refreshed to measured current reality
-- ✓ GOAL 77 — AGENTS.md standing gate bullet counts corrected (28/28, 298/298, 810/44)
+- ✓ GOAL 77 — AGENTS.md standing gate bullet counts corrected (28/28, 298/298, 810/44 at that fold)
+- ✓ GOAL 78 — verbatim-completeness gate made MECHANICAL (unit-suite-pinned + 2 CI steps + scratch negative)
+- ✓ GOAL 79 — manifest↔dispatch drift gate made HARD (HARD_FAIL_ON_DRIFT=true, 14 runners IN-SYNC, scratch negative)
+- ✓ GOAL 80 — `profile import --account` dead knob wired (importIdentityArg + hint/usage/ONBOARDING truth)
+- ✓ GOAL 81 — `/v1/*` unmatched paths get a terminal 404 (the forever-hang class closed, timeout-guarded pins)
+- ✓ GOAL 82 — FUNCTION→API→UI map machine-pinned to measured truth (33/161/14/19/33/23; measure seam + doc-truth pin)
+- ✓ GOAL 83 — daemon work routes get a named request deadline + the pool queue stops dropping waiters (un-killable-on-SIGINT class closed)
+- ✓ GOAL 85 — `--interactive`/`--author`/`--use` wired real, `--known --interactive` refuses loudly, `--trust` discoverable
+- ✓ GOAL 86 — session.lock claims falsifiable (verifySessionLock gate + scratch negative; gemini's false hash/cookie-count re-computed; lying lock = `not-ready`)
+- ⧗ GOAL 87 — IN FLIGHT: `/status`+`/health` liveness honesty (no null-check "up"), reaper, queue+busy visibility, bounded `GET /requests`
 
 ## The gap (the only open items — each with its blocker)
 
@@ -136,8 +146,9 @@ local-gate evidence per user decision.
 
 ## Verdict
 
-The cycle's stop condition is NOT met: the empty-pass counter is 0/3, and this fold's extraction
-round returned two real goals (76 — refresh this report; 77 — correct AGENTS.md's gate counts).
-Everything fixable from the repo is fixed or in flight; every remaining item is recorded honestly
-with its named unblock path. The cycle continues autonomously until three consecutive empty
-extractions + the verbatim-vs-reality comparison, then this report goes back to the user.
+The cycle's stop condition is NOT met: the empty-pass counter is 0/3, and rounds N+45/N+46 each
+returned real goals (N+45 → 81, 82; N+46 → 83, 85, 86, with 87 implementing and three extractions
+in flight). Everything fixable from the repo is fixed or in flight; every remaining item is
+recorded honestly with its named unblock path. The cycle continues autonomously until three
+consecutive empty extractions + the verbatim-vs-reality comparison, then this report goes back to
+the user.
