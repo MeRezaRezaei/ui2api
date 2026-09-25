@@ -35,13 +35,23 @@ GOAL 75 (2026-09-25) then WIRED the check into the cycle: `npm run check:verbati
 "Verification before claiming done" gate chain in AGENTS.md — a fresh session
 running the standard gates exercises P1..P5 on every flip, so the completeness
 verdict is mechanical again, not prose.
+GOAL 76 (2026-09-25, fold #27 → #28) then REFRESHED the management report
+(`.brain/verbatim-report.md`, which had been stale since fold #19 — false "stop
+condition met", "14 goals", "577/577", "GOAL 5 PARTIAL/E403") to measured current
+reality: verdict "stop condition NOT met (empty-pass counter 0/3)", 77 goals /
+74 [x] / 3 open, suite 810, `ui2api@0.2.0` live, per-site matrix from the
+fold-#17f live-verified facts. GOAL 77 (2026-09-25) then corrected AGENTS.md's
+standing gate bullet — `test/capability-dispatch.test.ts` (18/18) → (28/28),
+`test/validate-packages.test.ts` (211/211) → (298/298) (re-measured via the
+suite's own runner) + the standing full-suite figure **810 tests / 44 suites**
+(809 pass + 1 env skip) with the dated fold logs marked as history.
 The repo is PRIVATE
 (gh repo view isPrivate=true) so `.brain/` stays git-tracked per the brain
 privacy gate. NEVER move the corpus back to docs/.
 
 Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across .brain/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
-Current state (verified 2026-09-25, fold #27 / GOAL 75): `.brain/verbatim.md` = **2217 lines** (measured `wc -l` 2026-09-25; the Index gained the 2026-09-25T14:59 arrival row). The **Index is COMPLETE and its completeness is now a STANDING, COMMITTED, WIRED check** — `scripts/verify-verbatim-index.mjs` runs green via the documented gate chain (`npm run check:verbatim` + `check:verbatim:goals`, AGENTS.md "Verification before claiming done"): **247 dated block markers, 52 machine-noise blocks excluded on the archive's own fold-#15 filter, 195 user blocks each with its row** (`date · who · one line`, chronological; P1 global + per-date equality, P2 every row's timestamp is a real marker, P3 every one-line is its block's OWN words — ordered token containment over the full block, tolerant of the arrival protocol's spelling fixes [01:00] and the hand-curated 15:20 [ERROR] row, the 3 hand-compressed + 2 intent-mapped one-lines allow-listed named per row, P4 zero order violations; P5 `--goals`: the 2 T-stamped verbatim citations resolve). The archive BODY is byte-identical to pre-fold #25 (diff below `## 2026-08-29` = zero). Goals index now carries **75 goals** (GOALs 1-75 — 72 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 75 flipped 2026-09-25 with the check wired into the cycle's gates; every `[x]` entry carries its measured evidence + ledger wave row).
+Current state (verified 2026-09-25, fold #28 / GOAL 77): `.brain/verbatim.md` = **2217 lines** (measured `wc -l` 2026-09-25; the Index gained the 2026-09-25T14:59 arrival row). The **Index is COMPLETE and its completeness is now a STANDING, COMMITTED, WIRED check** — `scripts/verify-verbatim-index.mjs` runs green via the documented gate chain (`npm run check:verbatim` + `check:verbatim:goals`, AGENTS.md "Verification before claiming done"): **247 dated block markers, 52 machine-noise blocks excluded on the archive's own fold-#15 filter, 195 user blocks each with its row** (`date · who · one line`, chronological; P1 global + per-date equality, P2 every row's timestamp is a real marker, P3 every one-line is its block's OWN words — ordered token containment over the full block, tolerant of the arrival protocol's spelling fixes [01:00] and the hand-curated 15:20 [ERROR] row, the 3 hand-compressed + 2 intent-mapped one-lines allow-listed named per row, P4 zero order violations; P5 `--goals`: the 2 T-stamped verbatim citations resolve). The archive BODY is byte-identical to pre-fold #25 (diff below `## 2026-08-29` = zero). Goals index now carries **77 goals** (GOALs 1-77 — 74 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOALs 76-77 flipped 2026-09-25: the management report refreshed to measured reality [77 goals / 74 [x] / 3 open, suite 810, ui2api@0.2.0 live, stop condition NOT met — counter 0/3] and AGENTS.md's standing gate-bullet counts corrected to the measured 28/28, 298/298, 810 tests / 44 suites; every `[x]` entry carries its measured evidence + ledger wave row).
 
 ## Chunk table
 
