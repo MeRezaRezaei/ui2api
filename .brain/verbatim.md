@@ -21,11 +21,159 @@ Session lineage:
 - 2026-09-20 — `.brain/verbatim/2026-09-20-omniroute-separation-verbatim-rebuild.md` (6 messages)
 
 
-## Index (all blocks — date · who · one line)
+## Index (all verbatim blocks — date · who · one line)
+
+> User messages only — machine-noise blocks (pty_exited, SUBAGENT-STOP, goal-plugin echoes) excluded — fold #15.
 
 | date | who | one line |
 |---|---|---|
+| 2026-08-29T08:04 | user | continue |
+| 2026-08-29T08:11 | user | is that all? i thought this project would be big needs a lot of research and coding and workflow making skills making etc |
+| 2026-08-29T08:18 | user | i gave you a brand new idea that is not out there in internet and i want to be the first persion making it and the way i planded to use and intrduce i... |
+| 2026-08-29T08:33 | user | # Dispatching Parallel Agents |
+| 2026-08-29T08:47 | user | hey did you made my whole idea? |
+| 2026-08-29T08:50 | user | hey do not return to me until you done the whole app end to end and audoited |
+| 2026-08-29T09:35 | user | i cant belive you are done its simple idea and direction but hard to code so make sure you made my whole idea alive |
+| 2026-08-29T09:44 | user | the gh command is instaled and working |
+| 2026-08-29T09:45 | user | one important thing one one should not know about my trick in omni route so before making things public we should make sure about that |
+| 2026-08-29T09:52 | user | the idea is i will make it as a package of my ownne with mit lisance since the idea is powerfull and the web cookie section in omni route only can use... |
+| 2026-08-29T09:54 | user | ok use your skills and lets get along make sure to use subagents |
+| 2026-08-29T10:05 | user | you idiot son of a bitch what is this shit inside the repo then?? |
+| 2026-08-29T10:09 | user | i scare the same thing would be there and you would be unable to eliminate them |
+| 2026-08-29T10:29 | user | ok now listen this works creates a lot of opprotinities for people actaully we should use the work of comminity for making publishing apps that are on... |
+| 2026-08-29T10:35 | user | ok but we should make the product the fact that we cant take responsibiblity for the way that people usees this is obvious since we make knife people ... |
+| 2026-08-29T10:40 | user | yes make plans using skills for doing it also one thing i dont know how to present or manage or do the external people giving my work site specific fe... |
+| 2026-08-29T10:51 | user | do it |
+| 2026-08-29T10:55 | user | we should make deeper design than this we must make sturucutre for it and softwre design to match the need not only one strucuture but we are about th... |
+| 2026-08-29T11:03 | user | psotgress is a lot for this how many site one person want to install? a json config file is enough for most majority of use |
+| 2026-08-29T11:04 | user | ok good continue |
+| 2026-08-29T11:30 | user | continue |
+| 2026-08-29T11:32 | user | ccontinue |
+| 2026-08-29T15:08 | user | do it |
 | 2026-08-29T15:20 | ERROR | The configured global bin directory "/home/me/.local/share/pnpm/bin" is not in |
+| 2026-08-29T15:25 | user | why its not in npm ? |
+| 2026-08-29T15:36 | user | i did the login but before publishing make sure we are in version one we should have thing working end to end i have real chrome in this server with m... |
+| 2026-08-29T16:19 | user | i did not mean that i wanted the api call to be able to first call gemini web maped as api and expose it it needs a layer that makes contracts and int... |
+| 2026-09-01T21:05 | user | i just realized there is a tool called wigolo and its just the exact thing we need here so it can solve the browser side of our ui to api project and ... |
+| 2026-09-01T21:13 | user | i dont know which of the things you said is better i just saw wigolo and i need you to determine it for me and do it since its too big its not humman ... |
+| 2026-09-01T21:25 | user | i dont know which of the things you said is better i just saw wigolo and i need you to determine it for me and do it since its too big its not humman ... |
+| 2026-09-01T21:33 | user | i dont know which of the things you said is better i just saw wigolo and i need you to determine it for me and do it since its too big its not humman ... |
+| 2026-09-01T21:48 | user | ok is it working? |
+| 2026-09-02T05:56 | user | just recheck the pr situation its a new morning for me |
+| 2026-09-02T05:58 | user | what happend to the pr we did last night? |
+| 2026-09-02T06:04 | user | ok wait i messaged you wrong the fact is you did some pr that i was not aware of them its not correct the problem is what have you done and why you di... |
+| 2026-09-02T06:08 | user | ok so lets return to our project is my visoin working ?? the way i thought about it to map any site possible actions to api and do them and even make ... |
+| 2026-09-02T06:17 | user | ok listen the core of this service is we must be able to run chrome drive it the chrome that belongs to user and the result will be they can use their... |
+| 2026-09-02T06:55 | user | ok now lets make its depandancies to let us use google search, goole search ai mode and grmini usable in my app |
+| 2026-09-02T07:00 | user | ok now lets make its depandancies to let us use google search, goole search ai mode and grmini usable in my app |
+| 2026-09-02T07:13 | user | did you add the sdk of google while it is suposed to use the chome browser not the api itself ?? i wanted the instructions of using the google to be a... |
+| 2026-09-02T07:32 | user | first lets make sure it works end to end i mean the wigolo loads the chrome with default chrome profile and then gets into the site lets the site exec... |
+| 2026-09-02T07:38 | user | first lets make sure it works end to end i mean the wigolo loads the chrome with default chrome profile and then gets into the site lets the site exec... |
+| 2026-09-02T08:02 | user | lets do a ai test for my real gemini give it two random number to add them and compare the answer to the correct computed one as a sign that tells us ... |
+| 2026-09-02T08:06 | user | lets do a ai test for my real gemini give it two random number to add them and compare the answer to the correct computed one as a sign that tells us ... |
+| 2026-09-02T08:29 | user | its taking too much tell me what is the situation only |
+| 2026-09-02T08:29 | user | # ADHD-Friendly AI Interaction Guidelines |
+| 2026-09-02T08:31 | user | the old procs should not interfere if you did the correct chain of actions for having chrome with its profiles and yes you can kill procs but chrome i... |
+| 2026-09-02T08:34 | user | no head less its obvious for this kind of work we should use chrome as is but later on attaching wigolo to it someting like chrome driver may help or ... |
+| 2026-09-02T08:36 | user | you said most of it right except the fact that the chrome should not send automation flag so you must run it using something like ssh the deamon is a ... |
+| 2026-09-02T09:01 | user | i tought you are already doing your test using my live gemini this is what i meant about end to end so now just test it and make sure it works |
+| 2026-09-13T04:30 | user | compare this project with mine https://github.com/getmaxun/maxun |
+| 2026-09-13T04:35 | user | should i use muxun or should i continue my project since we now have the oprtunity to learn from it yet we have the repo of maps for sites that it doe... |
+| 2026-09-13T07:17 | user | the fact that you cant make it means one only thing you lack info and skills and first fill the gaps using only reaserch online context 7 searrch tool... |
+| 2026-09-13T07:25 | user | wait the chrome severla times opend in my desktop and closed after that there is a blocking thing since you end the proccess it closed the opend chrom... |
+| 2026-09-13T07:28 | user | wait the chrome severla times opend in my desktop and closed after that there is a blocking thing since you end the proccess it closed the opend chrom... |
+| 2026-09-13T08:23 | user | you have sudo andthe only red line is live apps so you can restart chrome or make it do what you need wait the chrome severla times opend in my deskto... |
+| 2026-09-13T08:46 | user | you have sudo andthe only red line is live apps so you can restart chrome or make it do what you need wait the chrome severla times opend in my deskto... |
+| 2026-09-13T10:07 | user | i told you the only test that can prove all of it is you generate two random numbers and ask it to add  them and only replay with the result if the re... |
+| 2026-09-13T10:46 | user | the test chat should be inside my gemeni the exact chat i told you to ask it to add two random nubers and none of them are not there it proves either ... |
+| 2026-09-13T10:51 | user | this way it takes a decade and is too frajile in fact the picture is not your friend the playright or any other tool that runs the chrome has assess t... |
+| 2026-09-13T11:00 | user | hey you are meeeign up with chrome the last code at least could have oepn it and stay in it get back and commit those codes and one again research for... |
+| 2026-09-13T11:03 | user | hey you are meeeign up with chrome the last code at least could have oepn it and stay in it get back and commit those codes and one again research for... |
+| 2026-09-13T11:14 | user | option a and the window you are opening does not kill my last window and still stays so you should be able to fire a window at anytime you want and le... |
+| 2026-09-13T11:41 | user | mother fucker you are anyoing me by leadied repetied shit i told you to back od the stae it woked and work from that shit |
+| 2026-09-13T11:45 | user | read your sesssion and find out the shit state it was workign and reive those codes from your session due to lack of context you lost them all you nee... |
+| 2026-09-13T15:40 | user | its always ok to relaunch my chrome |
+| 2026-09-13T15:58 | user | the multiplation answer |
+| 2026-09-14T09:20 | user | this project expirianced a lot of miss ocnceptions due to problems it faced and i need you to find out what has been going on and what has been achive... |
+| 2026-09-14T11:51 | user | i need this repo to be managed any branch that it made should be identifyed and merge and if its jobs is done we shold have the main app working so me... |
+| 2026-09-14T12:07 | user | yes then lets see the work in action and if it can do the falmus multiplation i asked as prof of work |
+| 2026-09-14T14:45 | user | then why my gemini chat history wont get updated?? |
+| 2026-09-14T15:08 | user | along the way of making this tool i had this blockage and i think it should solved once for all and we should find a work around like selenium and cop... |
+| 2026-09-14T15:32 | user | along the way of making this tool i had this blockage and i think it should solved once for all and we should find a work around like selenium and cop... |
+| 2026-09-14T16:55 | user | my current chrome has the full info you need and the best way is making a database and by analyzing the data that chrome stores in local database and ... |
+| 2026-09-14T17:12 | user | my current chrome has the full info you need and the best way is making a database and by analyzing the data that chrome stores in local database and ... |
+| 2026-09-14T18:08 | user | ok now you must do the gemini query and i should check the new chat apears in my gemini unless something is worng and you should continue until it wor... |
+| 2026-09-15T04:45 | user | i can not do this lets make a new linux user and make it a new profile and then we can carry on using that i supose |
+| 2026-09-15T05:56 | user | i think you recklessly lunchec a never ending idle chrome |
+| 2026-09-15T06:04 | user | 1 and i expect you to continue on your owne |
+| 2026-09-15T14:55 | user | why are you stop? |
+| 2026-09-15T15:44 | user | that was stonishing now i can say we reached it commit push do docs needed and be ready for my next command |
+| 2026-09-15T15:52 | user | ok now listen first i need to know the exact tools this app is using and how it works |
+| 2026-09-15T16:03 | user | ok good but we made this a repo that lets us after doing ingest workflow storing things inside it and if the site does not cahgne its usabale and inst... |
+| 2026-09-15T17:04 | user | . |
+| 2026-09-15T17:34 | user | . |
+| 2026-09-15T18:06 | user | . |
+| 2026-09-15T19:00 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-15T19:45 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T06:23 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T06:41 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T06:48 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T11:04 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T12:33 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T13:10 | user | speed up the work using paralel sub agents as many as possible use your skills and make it |
+| 2026-09-16T16:48 | user | i think the way that the login works is not what i need in fact its too hard for end user this tool has a lot of use cases and a lot of poeple who mig... |
+| 2026-09-16T17:22 | user | . |
+| 2026-09-16T17:58 | user | so you should be able to add my curernt os chrome porfiles sites to the tool and making sure they are all inserted corerctly and getting in used corre... |
+| 2026-09-16T18:12 | user | so you should be able to add my curernt os chrome porfiles sites to the tool and making sure they are all inserted corerctly and getting in used corre... |
+| 2026-09-16T19:53 | user | ok listen my next considration is there is some frictions unhandled in site usage in fact all users does not have the same abiltiy as others and we di... |
+| 2026-09-16T20:11 | user | i cant decide for it do your research and solve this friction as possible since the info in real world we have is limited we cant do better than this ... |
+| 2026-09-16T20:23 | user | . |
+| 2026-09-16T20:39 | user | . |
+| 2026-09-16T21:12 | user | ok we should start a code audoit and things like this to let us become ready for first relase |
+| 2026-09-16T21:30 | user | ok we should start a code audoit and things like this to let us become ready for first relase |
+| 2026-09-16T22:56 | user | ok now it comes to one of the most important sections that is a kind of bridge that if we dont have it the work is not usable as api or mcp any other ... |
+| 2026-09-16T22:59 | user | i noticed that you were not aware about the registery repo and i expect you to first seprate the current codes you store in this repo and put them in ... |
+| 2026-09-16T23:03 | user | i noticed that you were not aware about the registery repo and i expect you to first seprate the current codes you store in this repo and put them in ... |
+| 2026-09-17T07:55 | user | do the fixing |
+| 2026-09-17T12:18 | user | i loged in to theree site i need you to add them for me https://aistudio.tencent.ai/   https://www.kimi.ai/   https://chat.deepseek.com/ |
+| 2026-09-17T12:19 | user | read the current project onctext to know what i mean about my message what you did is not realted |
+| 2026-09-17T12:38 | user | i only asked you to use the ui 2 api to insgets the new three site into it and you are wasting resources it shoupsed to be a mother fucking command |
+| 2026-09-17T12:41 | user | use the app to extarct the regetstry repo for these sites so we can make sure we are using them just like what we did with gemini so far i only want t... |
+| 2026-09-18T14:40 | user | ok i loged in to deep seek kimi and hy3 teannet stodio i need you to add their localsstoreage and cookie and also write it proper regestry packages to... |
+| 2026-09-18T15:41 | user | ok now i need to have updated the repo and docs and skils for ai to let them know what is this and how it works |
+| 2026-09-18T16:52 | user | . |
+| 2026-09-18T17:40 | user | . |
+| 2026-09-18T18:12 | user | . |
+| 2026-09-18T18:31 | user | . |
+| 2026-09-19T06:19 | user | continue |
+| 2026-09-19T06:27 | user | . |
+| 2026-09-19T06:38 | user | . |
+| 2026-09-19T07:12 | user | . |
+| 2026-09-19T07:15 | user | . |
+| 2026-09-19T07:51 | user | . |
+| 2026-09-19T08:58 | user | . |
+| 2026-09-19T10:21 | user | ok for those that i have gave you their local storage and cookie info make sure you extracted the full fucntioanlity of them each of them has diffranc... |
+| 2026-09-19T11:11 | user | The previous request exceeded the provider's size limit due to large media attachments. The conversation was compacted and media files were removed fr... |
+| 2026-09-19T11:56 | user | push to both ui2api and its registratry all the latests changs and updates |
+| 2026-09-19T12:02 | user | ok now see the porjject /opt/omi route i have the omni route is the router of ai the ablities of the ai should be added there for me on top of web coo... |
+| 2026-09-19T12:07 | user | ok now see the porjject /opt/omi route i have the omni route is the router of ai the ablities of the ai should be added there for me on top of web coo... |
+| 2026-09-19T12:33 | user | ok now see the porjject /opt/omi route i have the omni route is the router of ai the ablities of the ai should be added there for me on top of web coo... |
+| 2026-09-19T12:57 | user | ok now see the porjject /opt/omi route i have the omni route is the router of ai the ablities of the ai should be added there for me on top of web coo... |
+| 2026-09-19T13:32 | user | ok did not run the dev server for that work tree? i want to seethe dash of it and test it |
+| 2026-09-19T13:39 | user | . |
+| 2026-09-19T13:40 | user | . |
+| 2026-09-19T13:43 | user | . |
+| 2026-09-19T13:56 | user | the last ocmmand you did stucked make sure to put timeout |
+| 2026-09-19T13:58 | user | the last ocmmand you did stucked make sure to put timeout |
+| 2026-09-19T18:28 | user | . |
+| 2026-09-19T19:00 | user | this is not completed you missed a lot of detials i expect ui 2 api to be seprated from omni route as its my lib but works with regestries so the regi... |
+| 2026-09-19T19:04 | user | this is not completed you missed a lot of detials i expect ui 2 api to be seprated from omni route as its my lib but works with regestries so the regi... |
+| 2026-09-20T06:06 | user | . |
+| 2026-09-20T06:26 | user | . |
+| 2026-09-20T06:37 | user | . |
+| 2026-09-20T06:43 | user | . |
+| 2026-09-20T06:45 | user | . |
+| 2026-09-20T08:42 | user | use the goal skill and first i need you to find out all my past verbatim in this repo and chats inside codeg or opencode that has been done for this r... |
 | 2026-09-20T08:59 | ses_f4204847 | read verbatim set goal and ocntinue |
 | 2026-09-20T09:07 | ses_f4204847 | ok use th skill set the goal and ocntineu |
 | 2026-09-20T09:13 | ses_f4204847 | why you stoped? |
@@ -67,14 +215,13 @@ Session lineage:
 | 2026-09-22T14:00 | user | make sure things will work smooth we need them all working full map of functio |
 | 2026-09-22T16:30 | user | the 429 is resolved just do full power. in fact store to verbatim to know the  |
 | 2026-09-23T11:00 | user | ok good lets just continue the porject add this to verbatims and start new pha |
-| 2026-09-24T00:0 | user | new verbatim — separation of concern runner-vs-actions; chrome/wigolo/playwright are the tools, actions inside a chrome owned by another (ui2api) user; making things ready too costly; OS-level requirements readiness check ready/working/on-hold/not-ready; its the last part; read full git history; index all verbatims |
-| 2026-09-24T01:0 | user | something intrupted us — extract all verbatims, index them, continue the work |
 | 2026-09-23T11:00 | intent-mapped | New phase (post-GOAL 5 npm publish): "zero to sell" production-readiness cycle |
+| 2026-09-24T00:00 | user | new verbatim — separation of concern runner-vs-actions; chrome/wigolo/playwright are the tools, actions inside a chrome owned by another (ui2api) user; making things ready too costly; OS-level requirements readiness check ready/working/on-hold/not-ready; its the last part; read full git history; index all verbatims |
+| 2026-09-24T01:00 | user | something intrupted us — extract all verbatims, index them, continue the work |
 | 2026-09-25T00:00 | user | make sure the verbatims are done their new home is .brain |
-| 2026-09-25T00:00 | user | set the super goal as skill requires to prevent you from stopping solve the stopping problem |
+| 2026-09-25T01:00 | user | set the super goal as skill requires to prevent you from stopping solve the stopping problem |
 | 2026-09-25T02:00 | user | you seem to not extract index all verbatims use the skill to let you know what the fuck you supposed to do |
 ---
-
 ## 2026-08-29
 
 <!-- 2026-08-29T07:58:57.527Z -->
