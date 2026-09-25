@@ -40,7 +40,7 @@ for (const host of hostDirs.sort()) {
 }
 
 // 3) Durable rebuild surface (single require()-able, anchored).
-const V = join(root, "docs/verbatim");
+const V = join(root, ".brain/verbatim");
 mkdirSync(V, { recursive: true });
 const rebuilt = {
   reads: totalHosts === 0 ? { note: "no session host dirs found this box — honest" } : {
@@ -52,7 +52,7 @@ const rebuilt = {
   },
   goalsDistinct: [...new Set(goals.map((g) => g.toLowerCase().slice(0, 60)))].slice(0, 8),
   firstRead: new Date().toISOString(),
-  runner: "node docs/verbatim/cycle-runner.mjs",
+  runner: "node .brain/verbatim/cycle-runner.mjs",
   nextGoal: "on chromium-capable box: run cycle-runner → infra gates close → suite 378/378 → honest live login-gated studio round-trips (youtube+aparat), never fabricated",
 };
 writeFileSync(join(V, "state.json"), JSON.stringify(rebuilt, null, 2) + "\n", "utf8");

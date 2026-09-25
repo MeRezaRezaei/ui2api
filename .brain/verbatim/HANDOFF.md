@@ -20,7 +20,7 @@ commit before switching onto the new goal's work.
   sessions in opencode.db → 350 user parts → 289 after noise filter → 128 unique,
   all represented; the 33 post-2026-09-20T08:42 directives (infinite-cycle rule,
   "we made os user ui2api", omni-broken fact, registry-not-code-home, full-studio +
-  posting, mgmt-report asks) APPENDED to docs/verbatim.md + per-day file. Suite
+  posting, mgmt-report asks) APPENDED to .brain/verbatim.md + per-day file. Suite
   still 418/418. star-2026-09-20 re-pinned.
 - **fold #16 (THIS fold, in flight)**: NEW `src/runtime/js-exec.ts` — the
   JS-function-indexed execution seam (verbatim 2026-09-20T10:01 "call the same
@@ -48,7 +48,7 @@ commit before switching onto the new goal's work.
   huggingchat OAuth, claude CF); youtube posting login-bound (honest, fold #12).
 
 ## NEXT GOAL (verbatim, dynamic):
-re-read docs/verbatim.md end-to-end (NO OmniRoute) → derive the next genuine-best
+re-read .brain/verbatim.md end-to-end (NO OmniRoute) → derive the next genuine-best
 step. Measured threads now:
 (a) **live-verify the indexed-call seam on ONE real site** — the honest way:
     attach the user's real Chrome (UI2API_ATTACH_PORT=9222) or use a session-locked

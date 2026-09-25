@@ -1,5 +1,5 @@
 {
-  "anchor": "docs/verbatim/ledger.md",
+  "anchor": ".brain/verbatim/ledger.md",
   "starred": "star-2026-09-20",
   "latest": {
     "at": "2026-09-21T09:35:00.418Z",
@@ -32,7 +32,7 @@
       "daemonPty": "pty_38b6615d"
     }
   },
-  "nextGoal": "Re-read docs/verbatim.md WITHOUT OmniRoute; derive the next genuine-best step for the ui2api repo itself (capabilities, packages, browser/session, verification, per-site work) and continue the infinite cycle.",
+  "nextGoal": "Re-read .brain/verbatim.md WITHOUT OmniRoute; derive the next genuine-best step for the ui2api repo itself (capabilities, packages, browser/session, verification, per-site work) and continue the infinite cycle.",
   "omniroute": {
     "goalAt": "2026-09-21T08:44:07.122Z",
     "branch": "feat/ui2api-providers (pushed to fork, VERIFIED prior fold)",
@@ -211,7 +211,7 @@
     "rawParts": 350,
     "unique": 128,
     "appendedAfterCutoff": 33,
-    "file": "docs/verbatim.md + docs/verbatim/2026-09-20-21-rebuild-verbatim-history.md"
+    "file": ".brain/verbatim.md + .brain/verbatim/2026-09-20-21-rebuild-verbatim-history.md"
   },
   "jsExecSeam": {
     "at": "2026-09-21T13:03:07.904Z",

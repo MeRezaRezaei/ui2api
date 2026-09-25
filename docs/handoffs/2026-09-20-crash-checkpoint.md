@@ -19,7 +19,7 @@ Turn ui2api into the full capability registry that drives REAL chat sites throug
 - src/capabilities/{youtube,araprat}.ts ; src/capabilities/araprat.ts runner
 - src/prompt/http.ts + src/capabilities/http.ts: wired /capability/{youtube,araprat} routes + imports
 - src/profile/profile.ts: youtube/araprat builtin entries (araprat = Aparat note)
-- docs/verbatim/2026-09-20-*.md (ledger), AGENTS.md, capabilities/README.md, README.md
+- .brain/verbatim/2026-09-20-*.md (ledger), AGENTS.md, capabilities/README.md, README.md
 
 ## Verification (real evidence, no fabrication)
 - Full unit suite: **376 tests / 374 pass / 2 fail** — the 2 fails are **wigolo-engine infra gates** (test/wigolo-engine.test.ts:  + dom.click gate): wigolo warmup --browser fails on this box because Playwright can't install chromium for ubuntu26.04-x64. PRE-EXISTING (identical 2 fails on base before my wave — verified via git-stash class). The CURE per verbatim is in play: the engine needs a real browser; real Chrome/152 IS attached on 9222 and the attach env (UI2API_ATTACH_PORT=9222) flows through {...process.env} into the daemon the test spawns. The 2 gate tests STILL fail because wigolo ENGINE spawns ITS OWN browser-bundle warmup, which needs Playwright chromium install on THIS OS — an environment/infra wall, NOT a registry contract bug (proven: identical on stash; the 2 gates were red BEFORE youtube/araprat/my work).

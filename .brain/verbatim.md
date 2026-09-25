@@ -3,22 +3,22 @@
 > The user's raw words are the fixed point of the work. This file is the
 > complete, unedited record of every user message in the codeg/opencode
 > sessions about this repo, rebuilt 2026-09-20 from session transcripts
-> (sources: codeg session exports, see docs/verbatim/YYYY-MM-DD-*.md per day).
+> (sources: codeg session exports, see .brain/verbatim/YYYY-MM-DD-*.md per day).
 > Only spelling is ever changed; nothing is paraphrased, compressed or trimmed.
 > The goal of the system is found by reading this file, not notes about it.
 
 Session lineage:
-- 2026-08-29 — `docs/verbatim/2026-08-29-origins-npm-omniroute-plan.md` (31 messages)
-- 2026-09-01 — `docs/verbatim/2026-09-01-wigolo-core-design.md` (5 messages)
-- 2026-09-02 — `docs/verbatim/2026-09-02-wigolo-core-design.md` (18 messages)
-- 2026-09-13 — `docs/verbatim/2026-09-13-maxun-mvp-chrome-pool.md` (33 messages)
-- 2026-09-14 — `docs/verbatim/2026-09-14-misconceptions-profile-ingest.md` (14 messages)
-- 2026-09-15 — `docs/verbatim/2026-09-15-milestone-capability-wave.md` (35 messages)
-- 2026-09-16 — `docs/verbatim/2026-09-16-v1-login-gate-capability-reflection-registry.md` (20 messages)
-- 2026-09-17 — `docs/verbatim/2026-09-17-sites-ingest-tencent-kimi-deepseek.md` (5 messages)
-- 2026-09-18 — `docs/verbatim/2026-09-18-sites-ingest-tencent-kimi-deepseek.md` (7 messages)
-- 2026-09-19 — `docs/verbatim/2026-09-19-omniroute-integration-sites-verified.md` (25 messages)
-- 2026-09-20 — `docs/verbatim/2026-09-20-omniroute-separation-verbatim-rebuild.md` (6 messages)
+- 2026-08-29 — `.brain/verbatim/2026-08-29-origins-npm-omniroute-plan.md` (31 messages)
+- 2026-09-01 — `.brain/verbatim/2026-09-01-wigolo-core-design.md` (5 messages)
+- 2026-09-02 — `.brain/verbatim/2026-09-02-wigolo-core-design.md` (18 messages)
+- 2026-09-13 — `.brain/verbatim/2026-09-13-maxun-mvp-chrome-pool.md` (33 messages)
+- 2026-09-14 — `.brain/verbatim/2026-09-14-misconceptions-profile-ingest.md` (14 messages)
+- 2026-09-15 — `.brain/verbatim/2026-09-15-milestone-capability-wave.md` (35 messages)
+- 2026-09-16 — `.brain/verbatim/2026-09-16-v1-login-gate-capability-reflection-registry.md` (20 messages)
+- 2026-09-17 — `.brain/verbatim/2026-09-17-sites-ingest-tencent-kimi-deepseek.md` (5 messages)
+- 2026-09-18 — `.brain/verbatim/2026-09-18-sites-ingest-tencent-kimi-deepseek.md` (7 messages)
+- 2026-09-19 — `.brain/verbatim/2026-09-19-omniroute-integration-sites-verified.md` (25 messages)
+- 2026-09-20 — `.brain/verbatim/2026-09-20-omniroute-separation-verbatim-rebuild.md` (6 messages)
 
 
 ## Index (all blocks — date · who · one line)
@@ -70,6 +70,8 @@ Session lineage:
 | 2026-09-24T00:0 | user | new verbatim — separation of concern runner-vs-actions; chrome/wigolo/playwright are the tools, actions inside a chrome owned by another (ui2api) user; making things ready too costly; OS-level requirements readiness check ready/working/on-hold/not-ready; its the last part; read full git history; index all verbatims |
 | 2026-09-24T01:0 | user | something intrupted us — extract all verbatims, index them, continue the work |
 | 2026-09-23T11:00 | intent-mapped | New phase (post-GOAL 5 npm publish): "zero to sell" production-readiness cycle |
+| 2026-09-25T00:00 | user | make sure the verbatims are done their new home is .brain |
+| 2026-09-25T00:00 | user | set the super goal as skill requires to prevent you from stopping solve the stopping problem |
 ---
 
 ## 2026-08-29
@@ -1836,7 +1838,7 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 ## 2026-09-20 (afternoon) + 2026-09-21 — rebuilt from opencode.db session store (fold #15)
 
-> Source: opencode.db → 24 top-level human sessions with directory=ui2api → 350 user text parts → 289 after noise filter → 128 unique messages. The entries below are the 33 that post-date docs/verbatim.md's previous cutoff (2026-09-20T08:42). Spelling-fixes-only, never paraphrased; session prefix kept for provenance.
+> Source: opencode.db → 24 top-level human sessions with directory=ui2api → 350 user text parts → 289 after noise filter → 128 unique messages. The entries below are the 33 that post-date .brain/verbatim.md's previous cutoff (2026-09-20T08:42). Spelling-fixes-only, never paraphrased; session prefix kept for provenance.
 
 <!-- 2026-09-20T08:59:51.735Z -->
 [ses_f4204847] read verbatim set goal and ocntinue
@@ -2047,3 +2049,10 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-24T01:00:00.000Z -->
 [user] something intrupted us jsut make sure you extract all verbatims index them and continue the work
+---
+
+<!-- 2026-09-25T00:00:00.000Z -->
+[user] make sure the verbatims are done their new home is .brain
+
+<!-- 2026-09-25T01:00:00.000Z -->
+[user] set the super goal as skill requires to prent you from stoping solve the stoping problem

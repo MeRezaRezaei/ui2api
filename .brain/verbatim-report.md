@@ -6,7 +6,7 @@ next-goal extractions + verbatim-vs-reality double check, per the infinite goal'
 ## The goal (from verbatim)
 
 - **Infinite operating cycle:** read verbatim → do the best next step → check-mark goals with
-  evidence → stop only after 3 empty extractions + double check (docs/verbatim-goals.md).
+  evidence → stop only after 3 empty extractions + double check (.brain/verbatim-goals.md).
 - **The product goal (DONE gate, verbatim.md:1970):** *"if all sites work including aparat youtube
   the three ai kimi tendcent hy3 deepseek and gemini google search we are done and i think it was
   just the begining"* — every site live, honest, no fabricated traffic, "full map of functions to
@@ -58,4 +58,4 @@ unblock path. No fabricated ok, no blind spots, no drift found on the final doub
 
 The cycle's stop condition is met. The project is at **"it was just the beginning"** state per
 the user's own definition: every reachable site works live, the true remaining items are all
-external-credential actions only the user can take. Report committed as docs/verbatim-report.md.
+external-credential actions only the user can take. Report committed as .brain/verbatim-report.md.

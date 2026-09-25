@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // ui2api — infinite-cycle runner. THE single machine command for continuing the loop.
 //
-// Contract (durable, from docs/verbatim/ledger.md — the anchor):
+// Contract (durable, from .brain/verbatim/ledger.md — the anchor):
 //   "goal is an infinite cycle of reading verbatim and doing the best next step
 //    you can do about it. continue until you are told to stop."
 //
 // Every run of this script = one honest iteration, folded durably:
 //   1) read the single durable surface (state.json) FRESH via require() — not memory
 //   2) re-measure the live studio wire for BOTH hosts (youtube + aparat) at this moment
-//   3) fold the fresh measured truth into docs/verbatim/ledger.md (append-only)
+//   3) fold the fresh measured truth into .brain/verbatim/ledger.md (append-only)
 //   4) write the new durable state.json, commit, re-pin the star tag
 //   5) print the single-read continuation surface — and exit 0 to loop again forever.
 //
@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 const root = "/home/me/Documents/projects/ui2api";
 const R = (cwd = root) => ({ cwd, shell: "/bin/bash", encoding: "utf8" });
-const docDir = join(root, "docs/verbatim");
+const docDir = join(root, ".brain/verbatim");
 mkdirSync(docDir, { recursive: true });
 
 // --- 1) Fresh single read surface (require()-able) ---
@@ -58,7 +58,7 @@ appendFileSync(join(docDir, "ledger.md"), entry, "utf8");
 // --- 4) New durable state + commit + tag ---
 const suite = prev.suite ?? {};
 const state = {
-  anchor: "docs/verbatim/ledger.md",
+  anchor: ".brain/verbatim/ledger.md",
   starred: "star-2026-09-20",
   latest: { at: stamp, wireOk: wire.ok, hosts: wire.hosts },
   suite: { measured: suite.measured ?? 378, pass: suite.pass ?? 376, fail: suite.fail ?? 2, failAre: suite.failAre ?? "2 = pre-existing wigolo-engine infra gates (chromium warmup on ubuntu26.04-x64) — proven 4 ways on base, not regressions" },
@@ -71,6 +71,6 @@ try { execSync(`cd ${root} && git add -A && git commit -q -m "docs(verbatim): ${
 // --- 5) Single-read continuation surface ---
 console.log("=== single durable read (require this file fresh, forever): ===");
 console.log(JSON.stringify(state, null, 1).slice(0, 900));
-console.log("\nrun me again: ", "node", "docs/verbatim/cycle-runner.mjs", "→ the loop continues:");
+console.log("\nrun me again: ", "node", ".brain/verbatim/cycle-runner.mjs", "→ the loop continues:");
 console.log("suite", state.suite.measured, "· pass", state.suite.pass, "· fail", state.suite.fail, "= " + state.suite.failAre);
 console.log("wire:", wire.ok ? "LIVE" : "off", "·", wire.pkgs, "pkgs ·", wire.hosts, "hosts · youtube", wire.youtubePkgs, "· aparat", wire.aparatPkgs);
