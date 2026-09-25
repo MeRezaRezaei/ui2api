@@ -6,18 +6,23 @@ goal of the system lives in `.brain/verbatim.md` (and per-day files under
 implemented, which remain, and why. Updated at every wave fan-in, before
 compaction, and at every session/resume.
 
-LOCATION NOTE (fold #22 / GOAL 70, 2026-09-25): the whole verbatim corpus was
+LOCATION NOTE (fold #23 / GOAL 70 + GOAL 71, 2026-09-25): the whole verbatim corpus was
 RELOCATED from `docs/verbatim*` to `.brain/verbatim*` per user directive
 ("make sure the verbatims are done their new home is .brain") — `.brain/verbatim.md`,
 `.brain/verbatim/` (per-day files + ledger + state), `.brain/verbatim-goals.md`,
 `.brain/verbatim-coverage.md` (this file), `.brain/verbatim-report.md`. Every
-repo reference was updated (`git grep 'docs/verbatim'` = 0). The repo is PRIVATE
+repo reference was updated (`git grep 'docs/verbatim'` = 0) AND the cycle's own
+installed skill files were remapped (GOAL 71: `docs/verbatim` → `.brain/verbatim`
+in verbatim-goal-anchoring / multi-parallel-* / brief-management-report /
+management-control-cycle + brain's 5 operational fixed-point lines; only the
+legacy-DESCRIPTION lines — brain:107, brain-migrate's docs/project_brain —
+stay intact). The repo is PRIVATE
 (gh repo view isPrivate=true) so `.brain/` stays git-tracked per the brain
 privacy gate. NEVER move the corpus back to docs/.
 
 Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across .brain/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
-Current state (verified 2026-09-25, fold #22 / GOAL 70): `.brain/verbatim.md` = **2058 lines** (measured `wc -l` 2026-09-25; +9 from the 2026-09-25 GOAL-70 relocation — index rows + body blocks for the .brain-home directive and the set-the-super-goal directive). The tail (:2001-:2058) holds the 2026-09-21→25 blocks — the seven 2026-09-21/22 chunks (omni-route-broken :2001, copy-chrome login directive :2006, temp hygiene :2009, copy+ingest-only-login :2014, final DONE gate :2019, full map :2027, full-power/429 upstream directive :2032) + the four 2026-09-23/24/25 chunks (zero-to-sell :2036, separation-of-concern + OS-level requirements :2044, extract-and-index-all :2049, **.brain-home + set-the-super-goal :2052/:2056**). Goals index now carries **70 goals** (GOALs 1-70 — 67 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 70 flipped 2026-09-25 with the relocation; every `[x]` entry carries its measured evidence + ledger wave row).
+Current state (verified 2026-09-25, fold #23 / GOAL 71): `.brain/verbatim.md` = **2058 lines** (measured `wc -l` 2026-09-25; +9 from the 2026-09-25 GOAL-70 relocation — index rows + body blocks for the .brain-home directive and the set-the-super-goal directive). The tail (:2001-:2058) holds the 2026-09-21→25 blocks — the seven 2026-09-21/22 chunks (omni-route-broken :2001, copy-chrome login directive :2006, temp hygiene :2009, copy+ingest-only-login :2014, final DONE gate :2019, full map :2027, full-power/429 upstream directive :2032) + the four 2026-09-23/24/25 chunks (zero-to-sell :2036, separation-of-concern + OS-level requirements :2044, extract-and-index-all :2049, **.brain-home + set-the-super-goal :2052/:2056**). Goals index now carries **71 goals** (GOALs 1-71 — 68 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 71 flipped 2026-09-25 with the skill-side path remap; every `[x]` entry carries its measured evidence + ledger wave row).
 
 ## Chunk table
 
