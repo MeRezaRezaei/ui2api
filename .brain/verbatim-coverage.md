@@ -6,7 +6,7 @@ goal of the system lives in `.brain/verbatim.md` (and per-day files under
 implemented, which remain, and why. Updated at every wave fan-in, before
 compaction, and at every session/resume.
 
-LOCATION NOTE (fold #25 / GOAL 70 + GOAL 71 + GOAL 72 + GOAL 73, 2026-09-25): the whole verbatim corpus was
+LOCATION NOTE (fold #26 / GOAL 70 + GOAL 71 + GOAL 72 + GOAL 73 + GOAL 74, 2026-09-25): the whole verbatim corpus was
 RELOCATED from `docs/verbatim*` to `.brain/verbatim*` per user directive
 ("make sure the verbatims are done their new home is .brain") — `.brain/verbatim.md`,
 `.brain/verbatim/` (per-day files + ledger + state), `.brain/verbatim-goals.md`,
@@ -22,13 +22,21 @@ stay intact). GOAL 73 (2026-09-25) then restored the Index to FULL coverage: the
 Index now rows EVERY user block (194 rows, one per non-machine block — the 48
 pre-existing rows preserved byte-for-byte, 146 new rows from the blocks' own first
 words; machine-noise blocks — pty_exited / SUBAGENT-STOP / goal-plugin echoes —
-excluded per fold #15, header restated honestly). The repo is PRIVATE
+excluded per fold #15, header restated honestly). GOAL 74 (2026-09-25) then made
+the completeness check STANDING + COMMITTED: `scripts/verify-verbatim-index.mjs`
+re-measures the corpus from disk on every run (P1 block→row global+per-date
+equality, P2 row→marker existence, P3 row one-line is its block's own words via
+ordered token containment — tolerant of spelling fixes and hand-curated
+later-in-block one-lines, allow-list named per row, P4 chronological order, P5
+`--goals` T-stamped verbatim citations resolve) and now runs green at every flip:
+247 dated markers → 52 machine-noise blocks → 195 user blocks = 195 index rows.
+The repo is PRIVATE
 (gh repo view isPrivate=true) so `.brain/` stays git-tracked per the brain
 privacy gate. NEVER move the corpus back to docs/.
 
 Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across .brain/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
-Current state (verified 2026-09-25, fold #25 / GOAL 73): `.brain/verbatim.md` = **2211 lines** (measured `wc -l` 2026-09-25; the Index section grew 78 → 225 lines under GOAL 73). The **Index is now COMPLETE: 194 rows covering EVERY user block** in the archive — 246 dated block markers, 52 machine-noise blocks excluded on the archive's own fold-#15 filter (pty_exited, the `<SUBAGENT-STOP>` skill-paste block, `New active goal:` ×3, `⚠️ Replacing active goal` ×1, `Continue if you have next steps…` ×10), 194 user blocks each with its row (`date · who · one line`, chronological; the 48 pre-existing rows' who+one-line preserved byte-for-byte incl. the ERROR pnpm-paste row + the two hand-compressed 09-24 one-lines; 3 timestamp typos in those rows normalized to the blocks' real markers; 146 new rows from each block's OWN first words ~150 chars, never paraphrase). Per-date row equality: 27/5/18/17/9/12/19/5/6/23/30/11/5/2/2/3 (= blocks per day). The archive BODY is byte-identical to pre-fold #25 (diff below `## 2026-08-29` = zero). Goals index now carries **73 goals** (GOALs 1-73 — 70 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 73 flipped 2026-09-25 with the complete per-block Index; every `[x]` entry carries its measured evidence + ledger wave row).
+Current state (verified 2026-09-25, fold #26 / GOAL 74): `.brain/verbatim.md` = **2217 lines** (measured `wc -l` 2026-09-25; the Index gained the 2026-09-25T14:59 arrival row). The **Index is COMPLETE and its completeness is now a STANDING, COMMITTED check** — `scripts/verify-verbatim-index.mjs` runs green: **247 dated block markers, 52 machine-noise blocks excluded on the archive's own fold-#15 filter, 195 user blocks each with its row** (`date · who · one line`, chronological; P1 global + per-date equality, P2 every row's timestamp is a real marker, P3 every one-line is its block's OWN words — ordered token containment over the full block, tolerant of the arrival protocol's spelling fixes [01:00] and the hand-curated 15:20 [ERROR] row, the 3 hand-compressed + 2 intent-mapped one-lines allow-listed named per row, P4 zero order violations; P5 `--goals`: the 2 T-stamped verbatim citations resolve). The archive BODY is byte-identical to pre-fold #25 (diff below `## 2026-08-29` = zero). Goals index now carries **74 goals** (GOALs 1-74 — 71 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 74 flipped 2026-09-25 with the standing verifier; every `[x]` entry carries its measured evidence + ledger wave row).
 
 ## Chunk table
 
