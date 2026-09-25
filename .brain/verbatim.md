@@ -72,6 +72,7 @@ Session lineage:
 | 2026-09-23T11:00 | intent-mapped | New phase (post-GOAL 5 npm publish): "zero to sell" production-readiness cycle |
 | 2026-09-25T00:00 | user | make sure the verbatims are done their new home is .brain |
 | 2026-09-25T00:00 | user | set the super goal as skill requires to prevent you from stopping solve the stopping problem |
+| 2026-09-25T02:00 | user | you seem to not extract index all verbatims use the skill to let you know what the fuck you supposed to do |
 ---
 
 ## 2026-08-29
@@ -2056,3 +2057,8 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-25T01:00:00.000Z -->
 [user] set the super goal as skill requires to prent you from stoping solve the stoping problem
+
+---
+
+<!-- 2026-09-25T02:00:00.000Z -->
+[user] you seem to not extract index all verbatims use the skill to let you know what the fucke you suposed to fo
