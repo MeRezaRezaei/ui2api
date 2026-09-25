@@ -6,7 +6,7 @@ goal of the system lives in `.brain/verbatim.md` (and per-day files under
 implemented, which remain, and why. Updated at every wave fan-in, before
 compaction, and at every session/resume.
 
-LOCATION NOTE (fold #24 / GOAL 70 + GOAL 71 + GOAL 72, 2026-09-25): the whole verbatim corpus was
+LOCATION NOTE (fold #25 / GOAL 70 + GOAL 71 + GOAL 72 + GOAL 73, 2026-09-25): the whole verbatim corpus was
 RELOCATED from `docs/verbatim*` to `.brain/verbatim*` per user directive
 ("make sure the verbatims are done their new home is .brain") — `.brain/verbatim.md`,
 `.brain/verbatim/` (per-day files + ledger + state), `.brain/verbatim-goals.md`,
@@ -18,13 +18,17 @@ diff-identical) — `docs/verbatim` → `.brain/verbatim`
 in verbatim-goal-anchoring / multi-parallel-* / brief-management-report /
 management-control-cycle + brain's 5 operational fixed-point lines (:52/:70/:75/:83/:147);
 only the legacy-DESCRIPTION lines — brain:107, brain-migrate's docs/project_brain —
-stay intact). The repo is PRIVATE
+stay intact). GOAL 73 (2026-09-25) then restored the Index to FULL coverage: the
+Index now rows EVERY user block (194 rows, one per non-machine block — the 48
+pre-existing rows preserved byte-for-byte, 146 new rows from the blocks' own first
+words; machine-noise blocks — pty_exited / SUBAGENT-STOP / goal-plugin echoes —
+excluded per fold #15, header restated honestly). The repo is PRIVATE
 (gh repo view isPrivate=true) so `.brain/` stays git-tracked per the brain
 privacy gate. NEVER move the corpus back to docs/.
 
 Sources (rebuilt 2026-09-21, fold #15): opencode.db session store — 24 top-level human sessions with directory=/home/me/Documents/projects/ui2api (codeg.db has NO ui2api sessions; verified via folder_link target_path, 0 rows). 350 user text parts extracted → 289 after machine-noise filter (subagent-stop / pty_exited / goal-swap echoes / budget blocks dropped) → 128 unique messages. All 128 are now represented across .brain/verbatim.md + per-day files; the 33 post-2026-09-20T08:42 entries were appended in fold #15.
 
-Current state (verified 2026-09-25, fold #24 / GOAL 72): `.brain/verbatim.md` = **2058 lines** (measured `wc -l` 2026-09-25; +9 from the 2026-09-25 GOAL-70 relocation — index rows + body blocks for the .brain-home directive and the set-the-super-goal directive). The tail (:2001-:2058) holds the 2026-09-21→25 blocks — the seven 2026-09-21/22 chunks (omni-route-broken :2001, copy-chrome login directive :2006, temp hygiene :2009, copy+ingest-only-login :2014, final DONE gate :2019, full map :2027, full-power/429 upstream directive :2032) + the four 2026-09-23/24/25 chunks (zero-to-sell :2036, separation-of-concern + OS-level requirements :2044, extract-and-index-all :2049, **.brain-home + set-the-super-goal :2052/:2056**). Goals index now carries **72 goals** (GOALs 1-72 — 69 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 72 flipped 2026-09-25 with the SECOND skill-location remap, `~/.agents/skills/` — both installed copies of the cycle skills now diff-identical on `.brain/` paths; every `[x]` entry carries its measured evidence + ledger wave row).
+Current state (verified 2026-09-25, fold #25 / GOAL 73): `.brain/verbatim.md` = **2211 lines** (measured `wc -l` 2026-09-25; the Index section grew 78 → 225 lines under GOAL 73). The **Index is now COMPLETE: 194 rows covering EVERY user block** in the archive — 246 dated block markers, 52 machine-noise blocks excluded on the archive's own fold-#15 filter (pty_exited, the `<SUBAGENT-STOP>` skill-paste block, `New active goal:` ×3, `⚠️ Replacing active goal` ×1, `Continue if you have next steps…` ×10), 194 user blocks each with its row (`date · who · one line`, chronological; the 48 pre-existing rows' who+one-line preserved byte-for-byte incl. the ERROR pnpm-paste row + the two hand-compressed 09-24 one-lines; 3 timestamp typos in those rows normalized to the blocks' real markers; 146 new rows from each block's OWN first words ~150 chars, never paraphrase). Per-date row equality: 27/5/18/17/9/12/19/5/6/23/30/11/5/2/2/3 (= blocks per day). The archive BODY is byte-identical to pre-fold #25 (diff below `## 2026-08-29` = zero). Goals index now carries **73 goals** (GOALs 1-73 — 70 `[x]`, GOAL 4 BLOCKED, GOAL 6 umbrella, GOAL 22 OPEN PARKED) — **zero goals in flight** (GOAL 73 flipped 2026-09-25 with the complete per-block Index; every `[x]` entry carries its measured evidence + ledger wave row).
 
 ## Chunk table
 
