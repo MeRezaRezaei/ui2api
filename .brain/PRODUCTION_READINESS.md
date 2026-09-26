@@ -86,8 +86,8 @@ failure mode this whole cycle exists to prevent.
 
 | # | criterion | verdict | why |
 | --- | --- | --- | --- |
-| 5.1 | the FULL suite is green | `unverifiable` | the full suite is CI's lane (`.github/workflows/ci.yml`, ubuntu-24.04, 30-min cap) and must not be run on this shared box. Every local number quoted anywhere in this repo is a TARGETED per-file count. |
-| 5.2 | every default chat site round-trips live | `blocked` | needs a signed-in real Chrome session (`UI2API_ATTACH_PORT`) — the operator's own browser. |
+| 5.1 | the FULL suite is green | `unverifiable` | the full suite is the **GitLab CI** lane (`.gitlab-ci.yml` on gitlab.pubg-sell.ir, node:24-bookworm, 30-min cap) and must not be run on this shared box. Every local number quoted anywhere in this repo is a TARGETED per-file count. |
+| 5.2 | every default chat site round-trips live | `blocked` | needs a LIVE round-trip against the **dedicated Chrome owner's** browser (`ui2api` user, `/home/ui2api/.config/ui2api-chrome`) — headless is fine; the operator's interactive browser cannot be driven and is not required. |
 | 5.3 | the 23 default chat sites and 33 packaged manifests agree | `pass` | measured, not asserted: `defaultChatProfiles()` -> 23; 33 dirs carry a `manifest.json` |
 
 ### 6. Explicitly NOT claimed
@@ -111,10 +111,11 @@ failure mode this whole cycle exists to prevent.
 The doctrine: a publish is the gate, not the stop. So the plan is simply the
 ordered list of what still stands between here and READY.
 
-1. **GOAL 110** — make every derivable numeric claim machine-checked, and delete
-   or re-point the unassertable ones. Removes 4.1, the last open `fail`.
-2. **GOAL 118** — `profile capabilities --account <X>` silently falls back to the
-   first vault account and writes the WRONG account's fingerprint. Open.
+1. **GOAL 110 is DONE** — 4.1 is `pass`; every derivable numeric claim is
+   machine-derived and the unassertable ones were removed.
+2. **GOAL 127 is DONE** — the Chrome point of use is the dedicated `ui2api` user
+   (`UI2API_CHROME_USER`, profile `/home/ui2api/.config/ui2api-chrome`, headless
+   fine) and CI is GitLab (`.gitlab-ci.yml`). Both are now pinned.
 3. **Re-measure this file** — the gate flips each criterion to `pass` on its own
    once the underlying fix lands, so the stored state can never drift from
    reality.
