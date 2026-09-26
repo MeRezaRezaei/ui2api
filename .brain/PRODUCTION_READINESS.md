@@ -41,7 +41,7 @@ NOT run on this box, so the suite total is deliberately not asserted here.
 | 1.4 | the configured site allow-list binds every surface | `pass` | refused sites acquire ZERO pool workers | `test/capability-allowlist.test.ts` 4/0 | GOAL 111 |
 | 1.5 | replay targets stay same-origin | `pass` | both `sameOrigin` guards still present | `test/no-fabricated-traffic.test.ts`, `test/ssrf-origin-pinning.test.ts` 7/0 | GOAL 105/99 |
 | 1.6 | a malformed body cannot leak internal text (request-level net) | `pass` | named 4xx; the last-resort net answers generic `internal_error` | `test/http-body-shape.test.ts` 6/0 | GOAL 104 |
-| 1.7 | no CAPABILITY route echoes internal exception text to the client | `fail` | **32 of the 32 `/capability/<site>` handlers still answer `500 {ok:false, error: e.message}`** — the same class as 1.6, which GOAL 104 fixed only on the request-level net | `grep -c "e instanceof Error ? e.message" src/prompt/http.ts` -> 32 | **GOAL 117 (open)** |
+| 1.7 | no CAPABILITY route echoes internal exception text to the client | `pass` | a `capabilityFailure()` envelope on all 32 routes; the raw-`e.message` count is 0 | `test/no-internal-error-echo.test.ts` 6/0 | GOAL 117 |
 
 ### 2. Honesty — no fabricated success, no silently wrong answer
 
@@ -91,6 +91,12 @@ failure mode this whole cycle exists to prevent.
   pinned) or **not at all**, and is labelled that way.
 - `ok: true` on a file upload means "the site's own attachment chip was read
   back", NOT a live model round-trip. The code says so; this file says so.
+- **This gate found a real defect that a real fix had missed.** Criterion 1.6
+  was recorded `pass` after GOAL 104, but it was scoped to the region GOAL 104
+  had actually touched. When the gate re-derived it from the WHOLE file, it found
+  32 more sites echoing internal exception text. That is recorded as criterion
+  1.7 and is now closed by GOAL 117. A "passing" criterion is only as good as
+  how broadly it is measured.
 - The pre-existing 0644 vault snapshot was deliberately left on disk rather than
   rewritten by a test. **The operator should rotate that credential.**
 
@@ -99,10 +105,6 @@ failure mode this whole cycle exists to prevent.
 The doctrine: a publish is the gate, not the stop. So the plan is simply the
 ordered list of what still stands between here and READY.
 
-0. **GOAL 117** — the 32 `/capability/<site>` handlers echo internal exception
-   text to the client. Found BY this readiness gate, not by inspection: the gate
-   re-derived criterion 1.6 and found the raw-message echo still present in
-   `http.ts` outside the region GOAL 104 had fixed. Removes 1.7.
 1. **GOAL 110** — make every derivable numeric claim machine-checked, and delete
    or re-point the unassertable ones. Removes 4.1.
 2. **GOAL 116** — make the documented install path TRUE: either publish/re-point
