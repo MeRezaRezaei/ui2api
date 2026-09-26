@@ -1,0 +1,120 @@
+# PRODUCTION READINESS — ui2api
+
+> This file is the STORED STATE. It is deliberately not a claim, it is a record
+> that is re-measured against the repository by
+> `test/production-readiness-gate.test.ts` on every run.
+>
+> **The stored verdict can never lie.** The gate re-derives each criterion from
+> the real code and FAILS if the verdict recorded here disagrees with reality —
+> in BOTH directions. If a defect is fixed and this file still says `fail`, the
+> gate fails until the state is updated. If a defect regresses and this file
+> still says `pass`, the gate also fails. That is the whole point: a readiness
+> stamp that only ever moves in one direction is a self-congratulatory document,
+> not a check.
+
+## How to read this
+
+| field | meaning |
+| --- | --- |
+| `verdict` | `pass` / `fail` / `blocked` / `unverifiable` — the state **recorded at the last flip** |
+| `gate` | what the gate actually measures, in code terms |
+| `evidence` | the command or file that proves the recorded verdict |
+| `closed by` | the goal that closed it, or `-` |
+
+Only `pass` moves the readiness needle. `fail` is a known defect. `blocked`
+needs something outside the code (a human, a signed-in browser, a network).
+`unverifiable` means this box cannot honestly measure it — and per this project's
+doctrine an unverifiable gate is NOT a pass.
+
+## Current state — **NOT READY FOR PRODUCTION**
+
+Recorded: 2026-09-26 · commit `8f362f3` · `npm run test:unit` is CI's lane and is
+NOT run on this box, so the suite total is deliberately not asserted here.
+
+### 1. Security — no open critical write/escape/credential defect
+
+| # | criterion | verdict | gate | evidence | closed by |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | install writes only inside its own package dir | `pass` | `assertPackageRelPath` applied before the fetch AND on every key before any write | `test/install-path-containment.test.ts` 7/0 | GOAL 113 |
+| 1.2 | vault credential files are owner-only (0600/0700), incl. pre-existing | `pass` | modes + explicit `chmodSync`; temp copies removed in a `finally` | `test/vault-credential-mode.test.ts` 7/0 | GOAL 106 |
+| 1.3 | no fabricated out-of-page traffic (the project's absolute rule) | `pass` | no `page.request.fetch`/`APIRequestContext`; in-page `window.fetch` + `credentials:"include"` | `test/no-fabricated-traffic.test.ts` 5/0 | GOAL 105 |
+| 1.4 | the configured site allow-list binds every surface | `pass` | refused sites acquire ZERO pool workers | `test/capability-allowlist.test.ts` 4/0 | GOAL 111 |
+| 1.5 | replay targets stay same-origin | `pass` | both `sameOrigin` guards still present | `test/no-fabricated-traffic.test.ts`, `test/ssrf-origin-pinning.test.ts` 7/0 | GOAL 105/99 |
+| 1.6 | a malformed body cannot leak internal text (request-level net) | `pass` | named 4xx; the last-resort net answers generic `internal_error` | `test/http-body-shape.test.ts` 6/0 | GOAL 104 |
+| 1.7 | no CAPABILITY route echoes internal exception text to the client | `fail` | **32 of the 32 `/capability/<site>` handlers still answer `500 {ok:false, error: e.message}`** — the same class as 1.6, which GOAL 104 fixed only on the request-level net | `grep -c "e instanceof Error ? e.message" src/prompt/http.ts` -> 32 | **GOAL 117 (open)** |
+
+### 2. Honesty — no fabricated success, no silently wrong answer
+
+| # | criterion | verdict | gate | evidence | closed by |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | every mutating capability has a post-condition or a named refusal | `pass` | `KNOWN_DEFECTS` is EMPTY; every id classified | `test/mutating-capability-postcondition.test.ts` 14/0 | GOAL 112/115 |
+| 2.2 | the user's own prompt is never served back as the answer | `pass` | `isPromptEcho` consulted before the success path | `test/answer-echo-guard.test.ts` 8/0 | GOAL 114 |
+| 2.3 | a restriction wall reaches consumers as a refusal, not an empty success | `pass` | `content_filter` + `refusal`; SSE emits it; `/prompt` `ok:false` | `test/restricted-verdict-reaches-consumer.test.ts` 6/0 | GOAL 109 |
+| 2.4 | a missing result is an error, never a success carrying `"null"` | `pass` | ACP + both MCP surfaces; mutation-proven | `test/acp-call-tool.test.ts` 2/0 | GOAL 107 |
+| 2.5 | a stale/mounted previous answer is never returned | `pass` | per-ask baseline; `stale` throws | `test/readback-freshness.test.ts` 3/0 | pre-existing |
+| 2.6 | pool cannot overshoot its declared ceiling | `pass` | atomic reservation, released on failure | `test/pool-atomic-max.test.ts` 4/0 | GOAL 103 |
+
+### 3. Trustworthiness of the suite itself
+
+| # | criterion | verdict | gate | evidence | closed by |
+| --- | --- | --- | --- | --- | --- |
+| 3.1 | no uncounted assertions (a pin nobody counts is a pin nobody reads) | `pass` | source scan; allowlist EMPTY | `test/assertions-are-counted.test.ts` 9/0 | GOAL 108 |
+| 3.2 | no exec/network call in a test can hang the suite | `pass` | every exec call timeout-bounded; children SIGKILL-bounded; `--test-timeout` set | `test/test-timeout-discipline.test.ts` 3/0 | GOAL 102 |
+| 3.3 | the documented error contract matches the code, both directions | `pass` | bidirectional | `test/error-contract.test.ts` 2/0 | GOAL 91/104 |
+| 3.4 | the env-knob table matches the code | `pass` | pinned | `test/env-knob-truth.test.ts` | GOAL 94 |
+| 3.5 | `npx tsc --noEmit` is clean | `pass` | measured on every flip | re-run at each gate | standing |
+
+### 4. Truth of what we tell the outside world
+
+| # | criterion | verdict | gate | evidence | closed by |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | every derivable numeric claim in README/AGENTS is machine-checked | `fail` | no gate exists; `README.md:159` claims 38 test files, `package.json` lists 69; the suite TOTAL and the "28/28"/"298/298" sub-suite counts are unassertable | `node -e '...test:unit file count'` -> 69 | **GOAL 110 (open)** |
+| 4.2 | every documented command works as written | `fail` | `README.md:124-133` + `docs/ONBOARDING.md` §12 advertise a public `MeRezaRezaei/ui2api-registry` (branch `master`) backing `ui2api install --catalog` / `install <site>` / smoke auto-install. **That repo does not exist**: `curl https://api.github.com/repos/MeRezaRezaei/ui2api-registry` -> `{"message":"Not Found"}` while the user itself resolves, and `raw.githubusercontent.com/.../master/index.json` -> 404. `npx tsx src/cli.ts install --catalog` fails as documented. | `timeout 60 npx tsx src/cli.ts install --catalog` | **GOAL 116 (open)** |
+| 4.3 | a package/runner/manifest disagreement fails loudly | `pass` | manifest<->runner dispatch + manifest<->docs sync | `test/capability-dispatch.test.ts` 29/0 | GOAL 92/79 |
+
+### 5. What this box cannot honestly verify
+
+These are recorded as `unverifiable`/`blocked` on purpose. Per this project's
+doctrine an unverifiable gate is NOT a pass, and pretending otherwise is the
+failure mode this whole cycle exists to prevent.
+
+| # | criterion | verdict | why |
+| --- | --- | --- | --- |
+| 5.1 | the FULL suite is green | `unverifiable` | the full suite is CI's lane (`.github/workflows/ci.yml`, ubuntu-24.04, 30-min cap) and must not be run on this shared box. Every local number quoted anywhere in this repo is a TARGETED per-file count. |
+| 5.2 | every default chat site round-trips live | `blocked` | needs a signed-in real Chrome session (`UI2API_ATTACH_PORT`) — the operator's own browser. |
+| 5.3 | the 23 default chat sites and 33 packaged manifests agree | `pass` | measured, not asserted: `defaultChatProfiles()` -> 23; 33 dirs carry a `manifest.json` |
+
+### 6. Explicitly NOT claimed
+
+- No live browser round-trip was performed for any site in this cycle. Every
+  browser-touching criterion above is proven **structurally** (the code path is
+  pinned) or **not at all**, and is labelled that way.
+- `ok: true` on a file upload means "the site's own attachment chip was read
+  back", NOT a live model round-trip. The code says so; this file says so.
+- The pre-existing 0644 vault snapshot was deliberately left on disk rather than
+  rewritten by a test. **The operator should rotate that credential.**
+
+## The plan to reach `READY`
+
+The doctrine: a publish is the gate, not the stop. So the plan is simply the
+ordered list of what still stands between here and READY.
+
+0. **GOAL 117** — the 32 `/capability/<site>` handlers echo internal exception
+   text to the client. Found BY this readiness gate, not by inspection: the gate
+   re-derived criterion 1.6 and found the raw-message echo still present in
+   `http.ts` outside the region GOAL 104 had fixed. Removes 1.7.
+1. **GOAL 110** — make every derivable numeric claim machine-checked, and delete
+   or re-point the unassertable ones. Removes 4.1.
+2. **GOAL 116** — make the documented install path TRUE: either publish/re-point
+   the registry, or degrade the docs and the error to an honest "registry not
+   published, set `UI2API_REGISTRY_URL`" state. Removes 4.2.
+3. **Re-measure this file** — the gate flips each criterion to `pass` on its own
+   once the underlying fix lands, so the stored state can never drift from
+   reality.
+4. **Remaining criterion classes are not code work**: 5.1 needs CI to run and
+   report; 5.2 needs the operator's signed-in Chrome. Both are reported to the
+   operator rather than simulated.
+
+`READY FOR PRODUCTION` is declared only when every criterion in sections 1-4 is
+`pass` AND the operator has acknowledged 5.1 and 5.2. This file will say so, and
+the gate will enforce that the words are earned.
