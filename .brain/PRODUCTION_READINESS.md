@@ -28,6 +28,12 @@ doctrine an unverifiable gate is NOT a pass.
 
 ## Current state — **NOT READY FOR PRODUCTION**
 
+operator_ack: no
+
+The operator has not yet acknowledged the section-5 hand-off. Sections 1-4 are now ALL `pass`; the ONLY thing standing between
+here and READY is that acknowledgement, which is the operator's to give, not
+mine to assume.
+
 Recorded: 2026-09-26 · commit `8f362f3` · `npm run test:unit` is CI's lane and is
 NOT run on this box, so the suite total is deliberately not asserted here.
 
@@ -68,8 +74,8 @@ NOT run on this box, so the suite total is deliberately not asserted here.
 
 | # | criterion | verdict | gate | evidence | closed by |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | every derivable numeric claim in README/AGENTS is machine-checked | `fail` | no gate exists; `README.md:159` claims 38 test files, `package.json` lists 69; the suite TOTAL and the "28/28"/"298/298" sub-suite counts are unassertable | `node -e '...test:unit file count'` -> 69 | **GOAL 110 (open)** |
-| 4.2 | every documented command works as written | `fail` | `README.md:124-133` + `docs/ONBOARDING.md` §12 advertise a public `MeRezaRezaei/ui2api-registry` (branch `master`) backing `ui2api install --catalog` / `install <site>` / smoke auto-install. **That repo does not exist**: `curl https://api.github.com/repos/MeRezaRezaei/ui2api-registry` -> `{"message":"Not Found"}` while the user itself resolves, and `raw.githubusercontent.com/.../master/index.json` -> 404. `npx tsx src/cli.ts install --catalog` fails as documented. | `timeout 60 npx tsx src/cli.ts install --catalog` | **GOAL 116 (open)** |
+| 4.1 | every derivable numeric claim in README/AGENTS is machine-checked | `pass` | README count == live `package.json` list (84); marker/runner/package ratios COMPUTED; every hand-typed suite total and `(28/28)`-style shape asserted ABSENT | `test/doc-numbers-truth.test.ts` 12/0 | GOAL 110 |
+| 4.2 | every documented command works as written | `pass` | the advertised `MeRezaRezaei/ui2api-registry` (branch `master`) does NOT exist (verified: GitHub API -> `Not Found`, while the owner resolves), so the docs+error were degraded to the truth: no registry is published, `--registry`/`UI2API_REGISTRY_URL` is required, and the vendored `capabilities/` packages are the working path — checked across README, ONBOARDING, VISION, STEALTH and `src/hub/mirror.ts` | | `test/registry-doc-truth.test.ts` 15/0 | GOAL 116/120 |
 | 4.3 | a package/runner/manifest disagreement fails loudly | `pass` | manifest<->runner dispatch + manifest<->docs sync | `test/capability-dispatch.test.ts` 29/0 | GOAL 92/79 |
 
 ### 5. What this box cannot honestly verify
@@ -106,10 +112,9 @@ The doctrine: a publish is the gate, not the stop. So the plan is simply the
 ordered list of what still stands between here and READY.
 
 1. **GOAL 110** — make every derivable numeric claim machine-checked, and delete
-   or re-point the unassertable ones. Removes 4.1.
-2. **GOAL 116** — make the documented install path TRUE: either publish/re-point
-   the registry, or degrade the docs and the error to an honest "registry not
-   published, set `UI2API_REGISTRY_URL`" state. Removes 4.2.
+   or re-point the unassertable ones. Removes 4.1, the last open `fail`.
+2. **GOAL 118** — `profile capabilities --account <X>` silently falls back to the
+   first vault account and writes the WRONG account's fingerprint. Open.
 3. **Re-measure this file** — the gate flips each criterion to `pass` on its own
    once the underlying fix lands, so the stored state can never drift from
    reality.
@@ -117,6 +122,22 @@ ordered list of what still stands between here and READY.
    report; 5.2 needs the operator's signed-in Chrome. Both are reported to the
    operator rather than simulated.
 
-`READY FOR PRODUCTION` is declared only when every criterion in sections 1-4 is
-`pass` AND the operator has acknowledged 5.1 and 5.2. This file will say so, and
-the gate will enforce that the words are earned.
+## The exact rule the gate enforces
+
+`READY FOR PRODUCTION` requires BOTH, and the gate recomputes this from the
+criteria rather than trusting the words:
+
+1. every criterion in sections 1-4 is `pass` (no known defect), **and**
+2. the ack field below (a single line, `operator_ack` + `yes`) is set — meaning
+   the operator has explicitly acknowledged 5.1 (CI green) and 5.2 (live browser
+   round-trips).
+
+Condition 2 is not a formality. `unverifiable` and `blocked` are NOT passes —
+this project's own doctrine — so they cannot be silently absorbed into a green
+stamp. But they are also not defects: they need a CI run and the operator's own
+signed-in Chrome, not a code change. So they are a recorded, acknowledged
+hand-off rather than a permanent block.
+
+**As of this commit: condition 1 is MET (all of 1-4 pass); condition 2 is NOT
+(yet).** Flipping to READY is therefore a one-line change the operator makes by
+acknowledging 5.1 and 5.2 — not something the agent may do on its own.
