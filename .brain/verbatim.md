@@ -225,6 +225,7 @@ Session lineage:
 | 2026-09-25T20:07 | user | no no my new verbtim is become ready for porduction |
 | 2026-09-25T20:19 | user | become ready for porduction /brain make sure the work wont stop until production |
 | 2026-09-26T17:52 | user | the goal is to makeing sure the ui2api is seprated from its regestery correctly ... registery is clear main app is clear and then i can call this work done |
+| 2026-09-27T07:52 | user | you are suposed to add verbatim and goal and use the full power of sub agents as many as posisble in paraellel i provided thsi power to use |
 ---
 ## 2026-08-29
 
@@ -2233,3 +2234,6 @@ use the goal skill and first i need you to find out all my past verbatim in this
 ## Operator turn — the registry/app separation, and the fear that it was never separated
 
 > the goal is to makeing sure the ui2api is seprated from its regestery correctly since its going to be used several other places one is making skills that lets any ai register how to work with a site in ui2api two is the docs of each site third is other packages genrating of methods like the ui2api php package uses the info inside rgistery that know what to request form the deamon and this is my current concern about this app also i need to make sure by mistake my ai didn ot wrote registeries in main app codes and registery is clear main app is clear and then i can call this work done
+
+<!-- 2026-09-27T07:52:00.000Z -->
+[user] you are suposed to add verbatim and goal and use the full power of sub agents as many as posisble in paraellel i provided thsi power to use
