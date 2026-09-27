@@ -226,6 +226,7 @@ Session lineage:
 | 2026-09-25T20:19 | user | become ready for porduction /brain make sure the work wont stop until production |
 | 2026-09-26T17:52 | user | the goal is to makeing sure the ui2api is seprated from its regestery correctly ... registery is clear main app is clear and then i can call this work done |
 | 2026-09-27T07:52 | user | you are suposed to add verbatim and goal and use the full power of sub agents as many as posisble in paraellel i provided thsi power to use |
+| 2026-09-27T08:14 | user | also push for ci cd to git lab using glab and do not wait for its results you are suposed to continue and later on when verbatim is done you can return and check its results and do porper changes all of this is for maximun speed of development. and git lab is suposed to do all the app tests and checks in background |
 ---
 ## 2026-08-29
 
@@ -2237,3 +2238,6 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-27T07:52:00.000Z -->
 [user] you are suposed to add verbatim and goal and use the full power of sub agents as many as posisble in paraellel i provided thsi power to use
+
+<!-- 2026-09-27T08:14:00.000Z -->
+[user] also push for ci cd to git lab using glab and do not wait for its results you are suposed to continue and later on when verbatim is done you can return and check its results and do porper changes all of this is for maximun speed of development. and git lab is suposed to do all the app tests and checks in background
