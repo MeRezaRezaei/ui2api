@@ -2241,3 +2241,23 @@ use the goal skill and first i need you to find out all my past verbatim in this
 
 <!-- 2026-09-27T08:14:00.000Z -->
 [user] also push for ci cd to git lab using glab and do not wait for its results you are suposed to continue and later on when verbatim is done you can return and check its results and do porper changes all of this is for maximun speed of development. and git lab is suposed to do all the app tests and checks in background
+
+## 2026-09-27 — production readiness directive (verbatim, unedited)
+
+> set the goal for making all ready for porduction we are going to use this in production
+> apps we have and it must not show any problems validate all things yourself not by
+> automated tests only and do use /brain and the subagent way it says
+
+**Why this verbatim is load-bearing, not decorative.** "validate all things yourself not
+by automated tests only" is the operator restating the exact failure this cycle has been
+producing. Every readiness claim made so far has been a claim about a TEST or a HEALTH
+CHECK: 1502 tests, `health ok`, 33 packages, 22 models, a green pipeline. All of those were
+true and all of them coexisted with a service that would have replayed signed-out on every
+chat site (`cmdPromptd` read `cwd/data`, never `UI2API_DATA_DIR`) and with a daemon that
+discarded every internal exception so the kimi failure could not even be named. A green
+suite did not catch either. The green suite was never going to.
+
+The operator also supplied the ground truth that ended the kimi chase: **the site is
+`kimi.ai`, not `kimi.com` — `.com` is the China region.** That single fact reframes the
+whole failure class: a wrong-host session is not a weaker session, it is no session, and
+no amount of re-capturing a `.com` snapshot would ever have fixed a `.ai` one.
