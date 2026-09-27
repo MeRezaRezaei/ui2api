@@ -73,8 +73,8 @@ Recorded: 2026-09-26 · updated through GOAL 135 · **The full suite HAS now bee
 
 | # | criterion | verdict | gate | evidence | closed by |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | every derivable numeric claim in README/AGENTS is machine-checked | `pass` | README count == live `package.json` list (84); marker/runner/package ratios COMPUTED; every hand-typed suite total and `(28/28)`-style shape asserted ABSENT | `test/doc-numbers-truth.test.ts` 12/0 | GOAL 110 |
-| 4.2 | every documented command works as written | `pass` | the advertised `MeRezaRezaei/ui2api-registry` (branch `master`) does NOT exist (verified: GitHub API -> `Not Found`, while the owner resolves), so the docs+error were degraded to the truth: no registry is published, `--registry`/`UI2API_REGISTRY_URL` is required, and the vendored `capabilities/` packages are the working path — checked across README, ONBOARDING, VISION, STEALTH and `src/hub/mirror.ts` | | `test/registry-doc-truth.test.ts` 15/0 | GOAL 116/120 |
+| 4.1 | every derivable numeric claim in README/AGENTS is machine-checked | `pass` | README count == live `package.json` list (126); marker/runner/package ratios COMPUTED; every hand-typed suite total and `(28/28)`-style shape asserted ABSENT | `test/doc-numbers-truth.test.ts` 12/0 | GOAL 110 |
+| 4.2 | every documented command works as written | `pass` | the advertised `MeRezaRezaei/ui2api-registry` **now EXISTS and is reachable** — MEASURED 2026-09-27: `index.json` on branch `master` answers **HTTP 200** with **33** entries, `private: false`, pushed 2026-09-24. This cell previously asserted the exact OPPOSITE ("does NOT exist … no registry is published, `--registry` is required"), which was true when written and is now FALSE: the earlier GOAL 116/120 round degraded the docs to match a world that has since changed, and when the registry was published the DOCS were corrected but **this file was not** — the one document an operator reads when deciding whether to ship. `test/registry-doc-truth.test.ts` 15/0 guards README/ONBOARDING/VISION/STEALTH and never read this file. Re-derive with: `curl -s -o /dev/null -w '%{http_code}' https://raw.githubusercontent.com/MeRezaRezaei/ui2api-registry/master/index.json` | test/registry-doc-truth.test.ts` | GOAL 116/120, corrected ROUND N+98 |
 | 4.3 | a package/runner/manifest disagreement fails loudly | `pass` | manifest<->runner dispatch + manifest<->docs sync | `test/capability-dispatch.test.ts` 29/0 | GOAL 92/79 |
 
 ### 5. What this box cannot honestly verify
@@ -102,8 +102,18 @@ failure mode this whole cycle exists to prevent.
   32 more sites echoing internal exception text. That is recorded as criterion
   1.7 and is now closed by GOAL 117. A "passing" criterion is only as good as
   how broadly it is measured.
-- The pre-existing 0644 vault snapshot was deliberately left on disk rather than
-  rewritten by a test. **The operator should rotate that credential.**
+- The vault credential exposure is **142 of 143** vault-scope files, not one —
+  74 `state.json` + 65 `accounts.json` + 3 `capabilities.json`, all 0644, and 139 of
+  140 vault DIRS 0755 (a 0600 file in a 0755 dir still leaks name+size). This cell
+  previously named only "the pre-existing 0644 vault snapshot"; one named file reads
+  like it was measured. **The write seam is SOUND** (`session-store.ts:57-58` pins
+  0700/0600; `writeVaultFile` re-chmods at `:76` because `writeFileSync`'s `mode`
+  only applies at creation), and the 1-for-1 natural experiment proves it: the single
+  0600 file is the ONLY vault file written since the hardening landed. So this is
+  legacy residue, not a P1. `test/vault-permission-census.test.ts` 6/0 is the sensor
+  — read-only, never mutates, degrades honestly with no `data/`. **The operator must
+  rotate the captured sessions** (they are already world-readable, so tightening the
+  mode does not un-expose them), then re-run `ui2api profile add-all --known`.
 
 ## The plan to reach `READY`
 
