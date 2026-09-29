@@ -2261,3 +2261,23 @@ The operator also supplied the ground truth that ended the kimi chase: **the sit
 `kimi.ai`, not `kimi.com` — `.com` is the China region.** That single fact reframes the
 whole failure class: a wrong-host session is not a weaker session, it is no session, and
 no amount of re-capturing a `.com` snapshot would ever have fixed a `.ai` one.
+
+## 2026-09-29 — the real goal (verbatim, unedited)
+
+> this is the goal. finding out how we can use those ai sites full feuture by maping to a
+> open ai compatible so we can connect other ai agents to thoses sites wihtout anything ever
+> know how the beind the sence works
+
+**The phrase that carries the whole requirement is "without anything ever know how the
+behind the scene works".** Not "make it work" — make the browser, the vault, the headed
+Chrome, the anti-bot posture, the DOM selectors and the replay semantics all **invisible**.
+An agent that points at this must believe it is talking to an OpenAI endpoint, and must
+never learn that the answer arrived by reading rendered text off a web page.
+
+That reframes the work done so far, honestly. Everything this session built — the deploy
+lane, the computed health, the soft tool layer, the capability metadata — is *plumbing
+truthfulness*. It is necessary and it is not the goal. The goal is an **adapter surface
+that hides a browser**, and the test of whether it is done is a single question: **can a
+consumer be added to this system with zero knowledge of ui2api, and have every feature
+work?** If adding a consumer requires knowing there is a vault, a headed Chrome on :99, a
+replayed session, or a DOM read, the abstraction has leaked and the goal is unmet.
