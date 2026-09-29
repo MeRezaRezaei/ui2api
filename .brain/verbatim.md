@@ -2281,3 +2281,129 @@ that hides a browser**, and the test of whether it is done is a single question:
 consumer be added to this system with zero knowledge of ui2api, and have every feature
 work?** If adding a consumer requires knowing there is a vault, a headed Chrome on :99, a
 replayed session, or a DOM read, the abstraction has leaked and the goal is unmet.
+
+## 2026-09-29 — the goal that makes it real (verbatim, unedited)
+
+> record all info you need to make full test automated for this kind of work and lets make
+> it real we can have a real open ai compatible that hosts real ai requests behind the snece
+> this is just a matter of wireing and also open sse the lib that omni route uses for this job
+> seems to make the wrok more smooth so this is the next goal and verbatim store the full info
+> you leared in this critarai to verbatim too and lets make it
+
+---
+
+# THE KNOWLEDGE CAPTURE — everything learned building an OpenAI-compatible surface over a browser
+
+This is written to be **sufficient to build full automated tests for this class of work**
+without re-deriving any of it. Every claim below was MEASURED on this box.
+
+## 1. What the system actually is (the thing being hidden)
+A headed Chrome owned by a dedicated `ui2api` user on a virtual display `:99`, driving 33
+packaged sites, replaying a vault of captured sessions, reading answers out of RENDERED
+DOM. The consumer must never learn any of this.
+
+## 2. The preconditions, and each one has bitten
+- **Dedicated user** (`uid=1010 ui2api`) — not the operator. Chrome profile lives in its HOME.
+- **Separate X11 display** — `Xvfb :99`. Without it `UI2API_HEADED=1` silently degrades to
+  `--headless=new`, which is what gets a challenge. `Requires=ui2api-xvfb.service`, never
+  only `Wants` — with `Wants`, Chrome starts with no display and degrades silently.
+- **Headed Chrome, CDP on LOOPBACK ONLY** — `--remote-debugging-address=127.0.0.1`. I dropped
+  this flag once and the debug port listened on `0.0.0.0:9222`, exposing a debugger on the
+  browser holding every logged-in session. Verify with `ss -ltnp | grep 9222`.
+- **The background-chatter flag family** — `--disable-background-networking`,
+  `--disable-component-update`, `--mute-audio`, `--disable-hang-monitor`,
+  `--disable-v8-idle-tasks`, `--disable-background-timer-throttling`,
+  `--disable-renderer-backgrounding`. A visibly-busy Chrome is not a human's process
+  profile. Dropping all seven is the "doesn't look real" failure.
+- **`Restart=on-failure`, never `always`, for Chrome** — `ui2api chrome stop` is a deliberate
+  operator action and `always` resurrects it a second later.
+- **The vault must be readable BY THE SERVICE USER.** Measured failure: API as `me` + vault
+  owned by `ui2api` at 0700 → every chat site replayed signed-out for 23 minutes while
+  `/health` said `ok:true`. Ownership, not permission-loosening, is the fix.
+- **A unit file is a RECORD OF WHAT WAS MEASURED TO WORK**, not a plausible file. Rewriting
+  one from first principles silently discards every hard-won detail.
+
+## 3. Determinism: the pool does not know what state a page is in
+The warm pool hands a page to the next request still carrying the previous caller's
+conversation, stale document title, and flipped toggles. Measured: a weather-adjacent
+request returned `"title":"Weather in Paris"` from the PRIOR conversation.
+- `page.reload()` in `ChatDriver.getPage()` → EVERY request fails (page is on about:blank or
+  another site). `page.goto(profile.url)` → same failure (fights the driver's first-send /
+  consent flow). **Both reverted; `getPage()` is the wrong seam.**
+- The correct seam is the POOL: close the page on RELEASE. One request per tab.
+
+## 4. The OpenAI surface, measured
+WORKS: `/v1/models` (22 ids, OpenAI `object`), `/v1/chat/completions`, SSE streaming
+(`chat.completion.chunk`), system/developer role, multi-turn, OpenAI-shaped error envelope
+(`error:{message,type,param,code}`), and an `unknown site` message that names alternatives.
+- **Streaming is REPLAY, not incremental** — `streamingMode:"replay"`. The answer is complete
+  before chunk 1, because it is read from rendered text. This is ARCHITECTURALLY IMPOSSIBLE
+  to do honestly, and must never be advertised as real streaming.
+- **Multi-turn is PROMPT FLATTENING**, not server-side state. `messagesToPrompt` joins the
+  array into one string and sends a single new chat. It works; the site holds no conversation.
+- **Roles were being discarded** — a `role:"tool"` result arrived as bare text with
+  `tool_call_id` dropped. Now `[tool result (tool_call_id: …)]` / `[assistant]` /
+  `[system instruction]`. A model cannot tell what it asked for from what it got back
+  otherwise.
+- **The `/v1` surface read `body.new_chat`, a field that does not exist in the OpenAI wire
+  format** → always `false` → the conversation reset NEVER ran. Now defaults to `true`,
+  because the caller has just supplied the whole conversation in `messages`.
+
+## 5. Tool calling — two mechanisms, only one is honest
+- **SOFT (prompt-driven), any site.** Instruction appended to the PROMPT (typed into the real
+  composer, sent by the site's own JS — nothing forged, which is the ban-safety argument).
+  `parseToolCall` returns `null` on non-compliance and NEVER guesses a function name. Carries
+  `executed:false`, `soft:true`, `mechanism:"soft-prompt"`. **MEASURED COOPERATION: 0-for-1** —
+  the model answered the question instead of calling the tool, and the honest fall-through
+  returned the real answer. Do not tune against an n=1 rate.
+- **NATIVE (kimi), verified.** Kimi renders its tool calls into its own DOM and they survive
+  reload. Measured selectors:
+  - fired search: `div.toolcall-container.toolcall-web_search`
+  - result count: `span.toolcall-title-name-text` → `Search（10 results）` — **FULLWIDTH
+    parens U+FF08/U+FF09; ASCII will not match**
+  - citations: `a.pua-ref-cite-tag[href]` → real URLs (timeanddate.com, data.jma.go.jp,
+    wunderground.com, japan.travel)
+  - references affordance: `.ref-action` → `Reference`
+  - toggle state: `localStorage.selectSearch`
+  - **`Used N tools` is NOT a discriminator** — absent on 2 of 4 chats that did search.
+  - Enabled-vs-disabled, same account: weather → 1 container, 10 results, 2–4 citations;
+    `17×23` → 0 containers, 0 citations.
+  - **THE MODEL IS THE GATE, NOT THE TOGGLE** — kimi decides per turn. You cannot force a
+    search by flipping a switch.
+  - Only `web_search` has a verified container class; every other tool must resolve to
+    `observed:false, reason:"no verified container class for this tool"`.
+- **The fabrication gate** is `normalizeToolReadback`: with no fired evidence it returns
+  `observed:false` AND forces `citations: []` EVEN IF the scrape handed some in. Proven live:
+  1 reference-action + 2 citations + 0 containers → `observed:false, citations:[]`.
+- **`kimi_web_search` was LYING**: claimed to "flip the REAL composer toggle" (verified
+  2026-09-19); re-measured — no switch element, click changed nothing, `selectSearch` stayed
+  `true` across 3 attempts and reset to `true` when pre-seeded `false`. It returned a literal
+  `ok:true` with zero evidence.
+
+## 6. The recurring disease — a check that measures text where the property is behaviour
+Five gates produced false reds/greens in one day:
+1. `/health` returned a LITERAL `ok:true` — no conditional anywhere.
+2. `/curl[^\n]*\/health/` missed the `http_probe /health` indirection.
+3. `split("rsync")[1]` inspected whichever block was second.
+4. `search(/systemctl restart/)` found the ROLLBACK's restart, not the main flow's.
+5. Splitting on the WORD `rsync` counted comment prose as unguarded credential copies.
+**A false red on a correct script is worse than no gate — it blocks a good deploy.**
+Also: a mutation that is a no-op manufactures confidence in a check that does not exist.
+And: **a gate adjusted until it passes is a gate that no longer means anything.**
+
+## 7. What must never be done
+- Fabricate traffic, synthesize an answer, or invent a citation. Ever.
+- Invent a `context_window` — the repo measures no per-site token count, and a fabricated
+  one is a lie a consumer sizes requests against. Omit the field.
+- Claim `tools:"native"` without a native path. Claim `ok:true` without evidence.
+- Hardcode a per-model capability table, or hardcode one direction of an agreement pin.
+- Ship a gate you cannot trust. Park it in `.brain/parked-gates/` with a README saying why.
+- Run a destructive re-capture to fix a permissions problem.
+
+## 8. What remains open, stated honestly
+- Soft tool cooperation 0-for-1; the instruction's arrival at the model is unverified.
+- Pool page-lifecycle determinism (close-on-release) not yet implemented.
+- `/v1/models` serves `tools:"soft"` while its own re-derivation yields `"none"` — unresolved
+  which side is wrong; neither adjusted to make a gate pass.
+- kimi native read-back is not yet wired into `/v1`.
+- Only `web_search` is a verified native tool; everything else is unobserved.
