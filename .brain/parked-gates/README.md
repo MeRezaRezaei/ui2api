@@ -11,3 +11,16 @@ later session picks them up instead of re-deriving them.
 
 `prod-live-chat-surface.test.ts` was parked once and is now wired: 6/6, after the
 GitLab outage that killed the agent writing it.
+
+## Second triage (ROUND N+105) — moved here from `test/` after measurement
+
+| file | score | why parked |
+| --- | --- | --- |
+| `abstraction-leak-truth.test.ts` | 8 pass / 6 fail | the leak audit is unfinished; half its assertions are not yet true, and shipping a gate that is red on correct code is how a gate gets ignored |
+| `doc-rot-truth.test.ts` | 10 pass / 1 fail | ONE failure remains, and one is too many to wire. A doc-rot gate with a known false positive teaches its reader to skip it |
+| `session-injection-fidelity.test.ts` | 7 pass / 2 fail | the CDP `addInitScript` question is the highest-value UNANSWERED question in this cycle; the partial result is worth keeping but is not a gate yet |
+
+Wired at the same time (measured green, so they are real): `backpressure-auth-truth` 6/0,
+`capability-output-truth` 10/0, `capability-untested-critical-path` 12/0,
+`prod-bootstrap-single-source` 7/0, `prod-e2e-deploy-proof` 16/0,
+`prod-live-chat-surface-probe` 2/0, `prod-rollback-rebuild` 25/0.
