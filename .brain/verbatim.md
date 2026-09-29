@@ -2407,3 +2407,26 @@ And: **a gate adjusted until it passes is a gate that no longer means anything.*
   which side is wrong; neither adjusted to make a gate pass.
 - kimi native read-back is not yet wired into `/v1`.
 - Only `web_search` is a verified native tool; everything else is unobserved.
+
+## 2026-09-29 — PROVEN WITH A REAL SDK (curl does not prove SDK compatibility)
+`openai@7.23.0` installed into a scratch dir and used as a **client** against
+`http://127.0.0.1:9797/v1`. Real output:
+
+```
+models.list()                          -> 24 ids
+chat.completions.create()              -> finish_reason "stop", content "Paris"
+chat.completions.create({stream:true}) -> 7 chunks, reassembled "Red"   <-- SSE PARSED BY THE SDK
+  + tools:[get_weather]                -> finish_reason "stop", tool_calls: null
+```
+
+**What this settles:** the SDK's strict chunk framing and `[DONE]` terminator are satisfied
+by our SSE, so a consumer using the official library works with no shim. A curl test never
+proves this — SDKs are much stricter about framing than a terminal is. The tools case is
+the soft path, and it reported `tool_calls: null` honestly because the model ignored the
+instruction; the answer came through instead. That is the fail-closed behaviour working,
+not a failure.
+
+**The library belongs CLIENT-side, not in `src/`.** This server speaks plain JSON + SSE;
+it does not need an SDK to do that. The SDK is what a CONSUMER imports, which is exactly
+where it removes friction. Adding it as a server dependency would add install weight and
+supply-chain surface for no benefit.
