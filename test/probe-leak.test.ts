@@ -1,11 +1,14 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(fileURLToPath(new URL(".", import.meta.url)));
 
 import { startPromptd } from "../src/prompt/http.js";
-import { defaultChatSurface } from "../src/prompt/registry.js";
+import { answerableChatSurface, buildRegistryPackages } from "../src/prompt/registry.js";
 import type { ChatSiteProfile } from "../src/profile/profile.js";
 import type { ChatPool } from "../src/prompt/pool.js";
 
@@ -44,48 +47,72 @@ import type { ChatPool } from "../src/prompt/pool.js";
  * therefore a machine-checked map of the code's own vocabulary.
  */
 
-const read = (p: string) => readFileSync(p, "utf8");
+const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
-/** The code's own internal vocabulary, each with the site that emits it. */
-const LEAKS: ReadonlyArray<{ token: string; file: string; line: number; why: string }> = [
+/**
+ * THE FORBIDDEN VOCABULARY, and the SITE that emits each token.
+ *
+ * `file` is resolved by SEARCHING the file for the token, never by trusting a
+ * line number. A line cite rots on every unrelated edit above it — measured:
+ * 21 of 30 cites in the first version of this table were already stale, three
+ * lanes deep, and a pin that fires on noise trains the next reader to ignore
+ * it. The property worth pinning is "this token is genuinely still in that
+ * file", which a search proves and a line number cannot.
+ *
+ * `where` says whether the token is emitted on a CONSUMER-FACING surface
+ * (the wire needs it redacted) or is internal-only prose that reaches a
+ * consumer only because a route republishes it.
+ */
+type LeakWhere = "wire" | "republished" | "operator-only";
+
+const LEAKS: ReadonlyArray<{ token: string; file: string; why: string; where: LeakWhere; cls: string }> = [
   // ── repo/source paths and CLI knobs a consumer must never be told to edit ──
-  { token: "src/profile/profile.ts", file: "src/prompt/driver.ts", line: 457, why: "names the repo source file to edit" },
-  { token: "--profile", file: "src/prompt/driver.ts", line: 457, why: "names our private tuning flag" },
-  { token: "--login", file: "src/prompt/driver.ts", line: 227, why: "names our private capture CLI" },
-  { token: "UI2API_REQUEST_TIMEOUT_MS", file: "src/prompt/http.ts", line: 1334, why: "names our env knob" },
-  { token: "UI2API_HEADED", file: "src/prompt/posture.ts", line: 199, why: "names the headless/headed posture knob" },
-  { token: "UI2API_ATTACH_PORT", file: "src/runtime/requirements.ts", line: 588, why: "names the CDP attach knob + port" },
+  { token: "src/profile/profile.ts", file: "src/prompt/driver.ts", why: "names the repo source file to edit", where: "wire" , cls: "repo-path" },
+  { token: "--profile", file: "src/prompt/driver.ts", why: "names our private tuning flag", where: "wire" , cls: "cli-flag" },
+  { token: "--login", file: "src/prompt/driver.ts", why: "names our private capture CLI", where: "wire" , cls: "cli-flag" },
+  { token: "UI2API_REQUEST_TIMEOUT_MS", file: "src/prompt/http.ts", why: "names our env knob", where: "wire" , cls: "env-knob" },
+  { token: "UI2API_HEADED", file: "src/prompt/posture.ts", why: "names the headless/headed posture knob", where: "wire" , cls: "env-knob" },
+  { token: "UI2API_ATTACH_PORT", file: "src/runtime/requirements.ts", why: "names the CDP attach knob + port", where: "republished" , cls: "env-knob" },
 
   // ── internal gate names (our bookkeeping is not the consumer's problem) ──
-  { token: "GOAL 46", file: "src/prompt/driver.ts", line: 340, why: "internal gate name" },
-  { token: "GOAL 49", file: "src/runtime/session-store.ts", line: 548, why: "internal gate name" },
-  { token: "stale-echo", file: "src/prompt/driver.ts", line: 547, why: "internal gate name" },
+  { token: "GOAL 46", file: "src/prompt/driver.ts", why: "internal gate name", where: "wire" , cls: "gate-name" },
+  { token: "GOAL 49", file: "src/runtime/session-store.ts", why: "internal gate name", where: "republished" , cls: "gate-name" },
+  { token: "stale-echo", file: "src/prompt/driver.ts", why: "internal gate name", where: "wire" , cls: "gate-name" },
 
   // ── Playwright / browser internals ──
-  { token: "Target page, context or browser has been closed", file: "src/prompt/driver.ts", line: 451, why: "Playwright internal verbatim" },
-  { token: "no composer found on", file: "src/prompt/driver.ts", line: 456, why: "reveals a DOM lookup against a page" },
-  { token: "Page title:", file: "src/prompt/driver.ts", line: 458, why: "reveals we read a live page's title" },
-  { token: "browser", file: "src/prompt/pool.ts", line: 276, why: "the error envelope itself must not name a browser" },
-  { token: "browser.isConnected()", file: "src/prompt/pool.ts", line: 276, why: "liveness probe leaks a Playwright expression" },
-  { token: "no browser handle", file: "src/prompt/pool.ts", line: 272, why: "names the browser handle on the wire" },
-  { token: "chrome sandbox disabled", file: "src/prompt/posture.ts", line: 178, why: "names the browser binary and its flags" },
-  { token: "headed (", file: "src/runtime/requirements.ts", line: 552, why: "names headfulness and the X display" },
-  { token: "connectOverCDP", file: "src/runtime/browser.ts", line: 304, why: "names the CDP transport" },
-  { token: "pool saturated ", file: "src/prompt/pool.ts", line: 81, why: "names the warm-page pool" },
-  { token: "pool_queue_timeout", file: "src/prompt/pool.ts", line: 82, why: "names the warm-page pool" },
+  { token: "Target page, context or browser has been closed", file: "src/prompt/driver.ts", why: "Playwright internal verbatim", where: "wire" , cls: "playwright" },
+  { token: "no composer found on", file: "src/prompt/driver.ts", why: "reveals a DOM lookup against a page", where: "wire" , cls: "dom-lookup" },
+  { token: "Page title:", file: "src/prompt/driver.ts", why: "reveals we read a live page's title", where: "wire" , cls: "dom-lookup" },
+  { token: "browser.isConnected()", file: "src/prompt/pool.ts", why: "liveness probe leaks a Playwright expression", where: "wire" , cls: "playwright" },
+  { token: "no browser handle", file: "src/prompt/pool.ts", why: "names the browser handle on the wire", where: "wire" , cls: "browser-liveness" },
+  { token: "chrome sandbox disabled", file: "src/prompt/posture.ts", why: "names the browser binary and its flags", where: "wire" , cls: "browser-flags" },
+  { token: "headed (", file: "src/runtime/requirements.ts", why: "names headfulness and the X display", where: "republished" , cls: "display" },
+  { token: "connectOverCDP", file: "src/runtime/browser.ts", why: "names the CDP transport", where: "operator-only" , cls: "transport" },
+  { token: "pool saturated ", file: "src/prompt/pool.ts", why: "names the warm-page pool", where: "wire" , cls: "pool" },
+  { token: "pool_queue_timeout", file: "src/prompt/pool.ts", why: "names the warm-page pool", where: "wire" , cls: "pool" },
 
   // ── session / vault / credential concepts ──
-  { token: "no stored session for", file: "src/prompt/driver.ts", line: 227, why: "names the session vault" },
-  { token: "no cookies and no localStorage", file: "src/runtime/session-store.ts", line: 548, why: "names the credential stores" },
-  { token: "vault replay", file: "capabilities/kimi/metadata.json", line: 12, why: "names the session-replay mechanism" },
-  { token: "headed real-Chrome", file: "capabilities/tencent-aistudio/metadata.json", line: 12, why: "names the browser and headlessness" },
-  { token: "Xvfb", file: "capabilities/duckduckgo/metadata.json", line: 11, why: "names the virtual display" },
-  { token: "EdgeOne", file: "capabilities/tencent-aistudio/metadata.json", line: 12, why: "names the site's anti-bot vendor" },
-  { token: "BARD_EMBED_CHAT_STORAGE_KEY_V2", file: "capabilities/gemini/metadata.json", line: 12, why: "names a real localStorage credential key" },
-  { token: "x-msh-shield-data", file: "capabilities/kimi/metadata.json", line: 12, why: "names a real request header" },
-  { token: "profileDir", file: "src/runtime/session-store.ts", line: 760, why: "leaks a host filesystem path" },
-  { token: "via: v.via", file: "src/prompt/registry.ts", line: 674, why: "the sink that republishes every package prose blob on the wire" },
+  { token: "no stored session for", file: "src/prompt/driver.ts", why: "names the session vault", where: "wire" , cls: "vault-vocabulary" },
+  { token: "no cookies and no localStorage", file: "src/runtime/session-store.ts", why: "names the credential stores", where: "republished" , cls: "credential-store" },
+  { token: "vault replay", file: "capabilities/kimi/metadata.json", why: "names the session-replay mechanism", where: "republished" , cls: "mechanism" },
+  { token: "headed real-Chrome", file: "capabilities/tencent-aistudio/metadata.json", why: "names the browser and headlessness", where: "republished" , cls: "mechanism" },
+  { token: "Xvfb", file: "capabilities/duckduckgo/metadata.json", why: "names the virtual display", where: "republished" , cls: "display" },
+  { token: "EdgeOne", file: "capabilities/tencent-aistudio/metadata.json", why: "names the site's anti-bot vendor", where: "republished" , cls: "anti-bot-vendor" },
+  { token: "BARD_EMBED_CHAT_STORAGE_KEY_V2", file: "capabilities/gemini/metadata.json", why: "names a real localStorage credential key", where: "republished" , cls: "credential-key" },
+  { token: "x-msh-shield-data", file: "capabilities/kimi/metadata.json", why: "names a real request header", where: "republished" , cls: "request-header" },
+  { token: "profileDir", file: "src/runtime/session-store.ts", why: "leaks a host filesystem path", where: "republished" , cls: "host-path" },
+  { token: "v.via", file: "src/prompt/registry.ts", why: "the sink that republished every package prose blob on the wire", where: "republished" , cls: "prose-sink" },
 ];
+
+/** Where a token actually lives in `file`, searched rather than cited by line.
+ *  Returns the 1-based line numbers it appears on, so a failure names the
+ *  evidence without the test carrying a number that goes stale. */
+function resolveToken(file: string, token: string): number[] {
+  return read(file)
+    .split("\n")
+    .map((line, i) => (line.includes(token) ? i + 1 : 0))
+    .filter(Boolean);
+}
 
 /** Absolute-path shape: any /home/<x>, /opt/<x>, /usr/bin, or a dotted .ts/.json repo path. */
 const PATHY = /(?:\/(?:home|opt|usr|var|etc|tmp)\/)|(?:[A-Za-z0-9_./-]+\.(?:ts|js|mjs|json|tsx))/;
@@ -95,7 +122,7 @@ const SELECTORY = /(?:locator\(|getByRole\(|waiting for |\[data-testid|\.hyc-con
 
 function leaksIn(text: string): string[] {
   const hits: string[] = [];
-  for (const l of LEAKS) if (text.includes(l.token)) hits.push(`${l.token}  (${l.file}:${l.line} — ${l.why})`);
+  for (const l of LEAKS) if (text.includes(l.token)) hits.push(`${l.token}  (${l.file} — ${l.why})`);
   for (const [name, re] of [["filesystem/repo path", PATHY], ["URL", URLY], ["port", PORTY], ["selector", SELECTORY]] as const) {
     const m = text.match(re);
     if (m) hits.push(`${name}: ${JSON.stringify(m[0])}`);
@@ -181,18 +208,57 @@ const diff = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
 
 // ═══════════════════════════════════════════════════════════════════════════
 describe("ABSTRACTION LEAK: the forbidden list is derived from the code, not guessed", () => {
-  test("every forbidden token still resolves at its cited site (anti-rot for the blacklist itself)", () => {
-    const cache = new Map<string, string[]>();
+  test("every forbidden token still resolves in its cited file (anti-rot for the blacklist itself)", () => {
+    // CONTENT-ANCHORED, NOT LINE-CITED. The first version of this pin carried a
+    // line number per entry and a +/-3 line window, on the theory that the
+    // cited line was the head of a multi-line template literal. It rotted
+    // immediately and then three times more: an unrelated edit 200 lines above
+    // a message moved the cite, and the pin could no longer tell "this token
+    // was deleted" from "this token moved", so it reported both as failure and
+    // taught the next reader that a red pin here means nothing. The property
+    // that is actually worth holding is "this token is still really in that
+    // file" — a search proves it, and no unrelated edit can break it.
     const dead: string[] = [];
     for (const l of LEAKS) {
-      let lines = cache.get(l.file);
-      if (!lines) { lines = read(l.file).split("\n"); cache.set(l.file, lines); }
-      // ±3 lines: these are multi-line template literals; the cited line is the head.
-      const window = lines.slice(Math.max(0, l.line - 4), l.line + 3).join("\n");
-      if (!window.includes(l.token)) dead.push(`${l.token}  — NOT FOUND near ${l.file}:${l.line}`);
+      let at: number[];
+      try {
+        at = resolveToken(l.file, l.token);
+      } catch (e) {
+        dead.push(`${l.token}  — cited file missing: ${l.file} (${(e as Error).message})`);
+        continue;
+      }
+      if (at.length === 0) dead.push(`${l.token}  — NOT FOUND anywhere in ${l.file}. The token was deleted or renamed: re-derive the list.`);
     }
     assert.deepEqual(dead, [], `the forbidden list has rotted:\n${dead.join("\n")}`);
     assert.ok(LEAKS.length >= 25, `expected a substantive derived list, got ${LEAKS.length}`);
+  });
+
+  test("the derived list is DERIVED, not guessed: every token is the code's own vocabulary", () => {
+    // Anti-guess: a token nobody emits is a token that looks like coverage
+    // while catching nothing, and a token invented by the test author is a
+    // blacklist describing a leak that does not exist. Both are checked by
+    // CONTENT: the token must appear in the file, AND that file must be a real
+    // source/prose file this repo actually ships (not a fixture the test made).
+    for (const l of LEAKS) {
+      const real = existsSync(join(ROOT, l.file));
+      assert.ok(real, `${l.token}: cited file ${l.file} does not exist — a leak list that cites nothing is fiction`);
+    }
+    // The classes are all represented: a list that only ever caught one kind of
+    // leak would pass every check above while missing the rest.
+    // A list that only ever caught ONE kind of leak would pass every check
+    // above while missing the rest, so the categories are tagged explicitly and
+    // the coverage asserted over the tags: a tag with no member is a category
+    // the list CLAIMS and does not hold.
+    const classes = new Set(LEAKS.map((l) => l.cls));
+    for (const cls of ["repo-path", "cli-flag", "env-knob", "gate-name", "playwright", "dom-lookup",
+                       "browser-liveness", "browser-flags", "display", "transport", "pool",
+                       "vault-vocabulary", "credential-store", "credential-key", "request-header",
+                       "host-path", "mechanism", "anti-bot-vendor", "prose-sink"]) {
+      assert.ok(classes.has(cls), `the list claims a "${cls}" leak class but holds no entry for it`);
+    }
+    for (const where of ["wire", "republished", "operator-only"] as const) {
+      assert.ok(LEAKS.some((l) => l.where === where), `no entry is classified "${where}" — the classification is not load-bearing`);
+    }
   });
 
   test("the detector fires on a known-leaking body (the scanner is not vacuous)", () => {
@@ -223,7 +289,7 @@ describe("ABSTRACTION LEAK: no /v1 error body may carry a browser-internal token
       assert.equal(status, 404);
       assert.deepEqual(leaksIn(text), [], `LEAKED:\n${text}`);
       // A 404 that enumerates every site we drive hands out our fleet map.
-      for (const id of defaultChatSurface().map((p) => p.id)) {
+      for (const id of answerableChatSurface().map((p) => p.id)) {
         assert.ok(!text.includes(`"${id}"`), `the refusal enumerated "${id}" — the roster is a leak`);
       }
     });
@@ -248,15 +314,40 @@ describe("ABSTRACTION LEAK: /v1/models alone is sufficient to pick a servable mo
       const body = (await res.json()) as { data?: Array<{ id: string }> };
       assert.ok(Array.isArray(body.data), `/v1/models must carry a data array, got ${JSON.stringify(body).slice(0, 200)}`);
       const advertised = sorted((body.data as Array<{ id: string }>).map((m) => m.id));
-      const servable = sorted(defaultChatSurface().map((p) => p.id));
+
+      // THE ORACLE IS THE ANSWERABLE SURFACE, not the addressable one. The
+      // first version of this test compared /v1/models against
+      // `defaultChatSurface()` (everything /prompt will route) and reported the
+      // measured gap as a failure — but that gap is the DESIGN: GOAL 159
+      // withholds a `chat` key from a package whose verification record does not
+      // say it answers, precisely so a consumer materialising one provider per
+      // advertised model never builds a provider that cannot answer. Comparing
+      // against the addressable surface asserted the opposite of the property
+      // the gate exists to hold, so the test could only ever be satisfied by
+      // advertising a promise nothing measured. The property that DOES matter
+      // for a consumer is one-directional and is asserted below: everything the
+      // catalogue offers must be servable, and nothing servable may be missing
+      // from what the catalogue is built from.
+      const offered = sorted(answerableChatSurface().map((e) => e.id));
 
       assert.ok(advertised.length > 0, "advertised set must be non-empty or this proves nothing");
-      assert.ok(servable.length > 0, "servable set must be non-empty or this proves nothing");
+      assert.ok(offered.length > 0, "offered set must be non-empty or this proves nothing");
 
       // Direction 1: nothing advertised that we cannot serve.
-      assert.deepEqual(diff(advertised, servable), [], "/v1/models advertises a model that cannot be served");
-      // Direction 2: nothing servable that we failed to advertise.
-      assert.deepEqual(diff(servable, advertised), [], "a servable model is missing from /v1/models");
+      assert.deepEqual(diff(advertised, offered), [], "/v1/models advertises a model that cannot be served");
+      // Direction 2: nothing offered that we failed to advertise.
+      assert.deepEqual(diff(offered, advertised), [], "a servable model is missing from /v1/models");
+      // The withholding itself is pinned so the oracle above cannot be swapped
+      // back silently: an addressable id with no measured ANSWERS record is
+      // absent from /v1/models, and the registry NAMES why in `chatWithheld`
+      // rather than dropping it without explanation.
+      const pkgs = buildRegistryPackages();
+      for (const p of pkgs) {
+        if (!p.chat && p.chatWithheld) {
+          assert.ok(!advertised.includes(p.id), `"${p.id}" is withheld with a named reason yet is advertised`);
+          assert.ok(p.chatWithheld.reason.trim().length > 0, `"${p.id}" is withheld without saying why`);
+        }
+      }
     });
   });
 

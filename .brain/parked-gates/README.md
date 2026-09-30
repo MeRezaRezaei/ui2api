@@ -12,11 +12,20 @@ later session picks them up instead of re-deriving them.
 `prod-live-chat-surface.test.ts` was parked once and is now wired: 6/6, after the
 GitLab outage that killed the agent writing it.
 
+`abstraction-leak-truth.test.ts` was parked at "8 pass / 6 fail" and is now WIRED
+as `test/probe-leak.test.ts`, 15/15. The parked score was not noise and the
+leaks were real, so the work was done rather than the gate deleted: the vault-row
+disclosure, the registry prose sink, and the /v1 error body all had to be closed
+first. The one failure that was NOT a leak was a wrong oracle in the test itself
+(`/v1/models` was compared against the addressable chat surface, which asserts the
+opposite of the GOAL-159 withholding design) — see the report for which failure
+was which, because "red gate" and "wrong gate" needed to be told apart before
+either could be fixed.
+
 ## Second triage (ROUND N+105) — moved here from `test/` after measurement
 
 | file | score | why parked |
 | --- | --- | --- |
-| `abstraction-leak-truth.test.ts` | 8 pass / 6 fail | the leak audit is unfinished; half its assertions are not yet true, and shipping a gate that is red on correct code is how a gate gets ignored |
 | `doc-rot-truth.test.ts` | 10 pass / 1 fail | ONE failure remains, and one is too many to wire. A doc-rot gate with a known false positive teaches its reader to skip it |
 | `session-injection-fidelity.test.ts` | 7 pass / 2 fail | the CDP `addInitScript` question is the highest-value UNANSWERED question in this cycle; the partial result is worth keeping but is not a gate yet |
 
