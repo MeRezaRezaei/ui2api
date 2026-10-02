@@ -1995,3 +1995,185 @@ Extraction: the main agent, from the reality left by CI 786/794 and the tree, no
     - The interaction the previous lane called unverified is now measured: the seams are never composed (different call paths, never co-present in a file), so no double-redaction; both idempotent, each a fixed point of the other.
     - **36 of 537 emitted bytes changed, every one an improvement** — 501 byte-identical, 30 from the six words, 6 restoring an authored fallback a `browser-bound` list was mangling. Two further changes were REVERTED after measuring, which is the part worth copying: a compound `google-chrome` entry produced "google- was", and `profile.ts` had silently STOPPED being redacted because a pre-escaped term was escaped twice. The second was caught by measurement, not review.
   - **THE MEASURED RESIDUAL, recorded rather than guessed at:** `\b` boundary forms are still a hole — `chromeless`, `headlessly`, `xorgs`, `zodish` survive both the old and new rules, because the word sits inside a longer token. Closing it needs prefix-tolerant matching, which is a WIDENING on a delete rule with unmeasured cost. Naming the shape of a leak I have not fixed is more useful than a fix I cannot measure.
+
+## ROUND N+147 (2026-10-02, resumed after crash) — GOAL 176 + GOAL 177: the two open items the wave died on
+
+The session crashed with the goal plugin EMPTY (the anti-stop guard gone) and two
+delegated lanes unrecoverable. Measured on resume, before dispatching:
+
+- HEAD `a4202a2`, tree clean, GitLab pipeline **1272 fully GREEN** (all six jobs:
+  build/verify/deploy/github_release/agent_reap/public_mirror). Nothing was lost;
+  the work of open item #1's pin half IS committed (`a4202a2`).
+- Three lanes have now died on open item #2 with **zero work product**: `e51f0a5b`
+  (fanned out, returned a truncated non-answer, orphaned its own sub-lane, left a
+  clean tree) and `a6608c42` (its re-dispatch; returned
+  *"The comment cites `http.ts:530` / `:546` — stale. Real lines are 8…"* and left
+  a clean tree). Both results are unrecoverable — the task ids are not owned by
+  the new session.
+- **The lesson is recorded because it is the reason the re-dispatch differs:** the
+  brief was given twice without the MEASURED facts, so both lanes spent their
+  budget rediscovering them and neither reached the edit. Facts now measured by
+  the orchestrator and carried into the brief.
+
+- [ ] GOAL 176: a real spawn failure is discarded into silence at the one place
+  that can discard it, and three suites DOCUMENT that silence as if it were the
+  design. (open item #2; three lanes died here)
+
+  - **THE DEFECT, measured:** `src/prompt/http.ts:893` reads
+    `if (!opts.pool) await pool.warm().catch(() => undefined);`. The comment above
+    it (891-892) states the intent honestly — *"if boot warm failed (site changed /
+    site down), keep going — requests will open pages on demand"* — but the
+    implementation discards **every** rejection identically. A missing Chrome
+    binary, a wrong profile path, an EACCES on the profile, and a site being down
+    are one indistinguishable outcome: silence. The daemon then reports itself
+    healthy through `/status` and `/health` while being structurally unable to
+    open a page. **That is the GOAL-156/157 property inverted — the gate is green
+    and the service cannot serve.**
+  - **THE SECOND HALF: a prose comment asserts a global fact from a local
+    accident, and its own citations are false.** `test/codefor-prose-table.test.ts:76-79`
+    reads *"NO BROWSER IS LAUNCHED anywhere in this file. `startPromptd` never
+    calls `pool.warm()` (http.ts:530 constructs, :546 only starts the reaper)"*.
+    `pool.warm()` IS called, at **:893**. Both cited lines are stale. The claim is
+    true only by ACCIDENT — every pool in that file is pre-built through the
+    GOAL-87 test seam, so `!opts.pool` is false and the call is skipped. It is a
+    comment, not a test, so **nothing pins it**: it can rot into a lie with the
+    suite green. `test/chat-surface-merge.test.ts:44-46,317` goes further and
+    **DEPENDS** on the swallow — it starts a real daemon with
+    `UI2API_ATTACH_PORT=1` *specifically so boot-warm fails fast*. Making the
+    failure loud must not redden that file, or the fix is wrong.
+  - **THE HONEST CONSTRAINT, which the fix must not violate:** "keep going" is
+    CORRECT for a per-site warm failure — a request can open a page on demand.
+    What is not correct is losing the *reason*. The target state is that a warm
+    failure is **recorded and visible** (on the surface that already reports pool
+    state) with its named cause, while the daemon still starts. Turning the
+    swallow into a hard refusal would be a REGRESSION, not a fix: one unreachable
+    site would take the whole service down, which is the GOAL-156 outage class.
+  - **READ-AFTER-WRITE DEPENDENCY, named so it is not discovered as a surprise:**
+    `chat-surface-merge.test.ts` relies on the current behaviour, so it is IN this
+    goal's scope, and any change to the failure's visibility must be measured
+    against that file specifically — not against the suite as a whole.
+  - gates: a test that PROVES the reason is now visible, and **a mutation that
+    shows it goes red** when the reason is dropped again. Every gate in the last
+    two waves shipped vacuous and was caught only by mutation; this one is not
+    believed until it has been watched to fail.
+
+- [ ] GOAL 177: the chrome profile path divergence is HALF closed. The pin that
+  could not tell a correct gate from a coincidence is fixed (`a4202a2`), and the
+  LIVE question it exists to answer is still unanswered. (open item #1 residue)
+
+  - **WHAT IS DONE:** `browserHomeCheck` now consumes the owner seam instead of
+    naming a path, and the pin drives that seam with a CANARY the code could not
+    plausibly hard-code — measured: hard-coding the *correct* path now yields
+    **2 FAIL** where it previously passed 16/16. That is the anti-hard-coding pin
+    this item needed.
+  - **WHAT IS STILL OPEN, and it is the part with real blast radius:** two
+    spellings exist — `.config/ui2api-chrome` in six places vs `.ui2api-chrome`
+    in `requirements.ts`. The readiness gate therefore probes a path that nothing
+    provisions or launches. Determining which profile is LIVE needs `sudo` to
+    inspect the `ui2api` user's home, and **the answer must not be guessed**: if
+    the gate's spelling is the wrong one, the operator's readiness verdict is
+    about a directory that does not exist.
+  - **THE SECOND HALF:** two tests were green BECAUSE the two spellings disagree —
+    they hard-coded each spelling and passed by not being compared. A test that is
+    green because two things disagree is not a test of either. Reconcile the
+    spelling to the ONE live value, and make the disagreement impossible to
+    reintroduce by deriving the profile path from its single owner rather than
+    restating it.
+
+  **CLOSED 2026-10-02 — `34cb0e9`.** `sudo -n` WAS available, so this was
+  measured, not guessed: the running Chrome's own `--user-data-dir`, read from
+  `/proc/<MainPID>/cmdline` and from all 11 chrome children, is
+  `/home/ui2api/.config/ui2api-chrome`, newest write today 20:50.
+  `.ui2api-chrome` has had nothing written since 2026-09-22 and is a 187M dead
+  orphan. **So the gate's ANSWER was right while the code reaching it was
+  wrong** — the same species as a gate that is green for a reason nobody can
+  point at. Fixed by DERIVATION: `chromeOwnerRelativeProfilePath()` computes the
+  path once from the ranked candidate list and the other sites derive from it;
+  where derivation is impossible (the provision script, the systemd unit — which
+  cannot import a TS module) the new gate COMPARES each restatement against the
+  derived value instead of trusting either. The gate was watched to fail:
+  **29/0 baseline -> 2 FAIL when the derived value is pointed at the dead
+  spelling -> 29/0 restored.** The readiness verdict is UNCHANGED and that is
+  stated rather than implied.
+
+  **THE BLOCKING DEFECT FOUND ALONG THE WAY, which is the part worth keeping:**
+  `requirements.ts` and `profile-scan.ts` each named a test file as the gate
+  that would catch reintroduction — `test/chrome-profile-path-truth` and
+  `test/posture-scan-truth`. **NEITHER FILE EXISTED.** A comment claiming a gate
+  exists, beside no gate: the same "a pin nobody counts" shape this session has
+  now found four times, and the first one where the missing thing was named by
+  the code as a control that does not exist. The first is now real and
+  mutation-proven. The second is `open item #8` below — and the lanes were told
+  to report, not to fix, because it was outside their file list.
+
+- [x] GOAL 176: a real spawn failure is discarded into silence at the one place
+  that can discard it, and three suites DOCUMENT that silence as if it were the
+  design. (open item #2; three lanes died here — closed 2026-10-02)
+
+  **THE PREMISE WAS WRONG, AND THE LANE THAT FOUND IT IS THE REASON THIS IS
+  WORTH RECORDING.** `pool.warm()` NEVER REJECTS — its per-page failure is
+  absorbed by a `try/catch { break }` inside `warm()` itself. So
+  `.catch(() => undefined)` at `http.ts:893` was **vacuous**: there was no
+  rejection to forward. Three lanes (including two of mine) were pointed at a
+  swallow that could not swallow. **The real discard is one layer down, in
+  `pool.ts` — outside the file list every one of them was given.**
+
+  **WHAT WAS BUILT INSTEAD, which is honest rather than the thing I asked for:**
+  boot warm's outcome is now MEASURED after the attempt and REPORTED with a
+  named cause on `/status` and `/health` — did the attempt leave an idle page,
+  what does the pool's own liveness probe say, is the pool in attach mode (the
+  common boot-warm failure). The reason is built from **measurement, not from a
+  recovered error message**, because no error message is reachable from that
+  seam, and the code block says so in those words. `ok` on `/health` is
+  deliberately NOT flipped: the daemon really is serving, and `poolStuckness`
+  already makes "cold pool" an explicit non-outage. The daemon still STARTS —
+  a hard refusal would be a REGRESSION, being the exact GOAL-156 outage class.
+
+  **THE OTHER TWO PREMISES I SUPPLIED WERE ALSO FALSE, and the lane corrected
+  both rather than working around them.** "Every pool in `codefor-prose-table` is
+  pre-built through the seam" is false — two token-gated daemons there pass no
+  `pool`, so boot warm really ran and the file COULD have spawned a real Chrome.
+  That claim is now an enforced test (remove the `UI2API_ATTACH_PORT=1` pin and
+  a real spawn flips `bootWarm.ok` and the test goes red). And `/v1/models`
+  advertises **0** models for `deepseek` — record class `SIGN-OUT`, withheld by
+  GOAL 159 — so "the daemon still serves" is asserted on `GET /sites`.
+
+  **THE GATES ARE BELIEVED BECAUSE THEY WERE WATCHED TO FAIL, both directions:**
+
+  | mutation | boot-warm gate | codefor-prose-table |
+  | --- | --- | --- |
+  | baseline | 3 pass / 0 fail | 9 pass / 0 fail |
+  | full revert to `HEAD` | **1 fail** | **1 fail** |
+  | drop only the REASON string | **2 fail** | **1 fail** |
+  | restored | 3 / 0 | 9 / 0 |
+
+  **THE RESIDUE, which is the next goal and is NOT closed by this one:** the
+  genuine discard — `warm()` absorbing a per-page spawn failure with
+  `try/catch { break }` — is still there, one layer down, unfixed. Boot warm can
+  now TELL you it opened nothing, but it still cannot tell you WHY, because the
+  reason is destroyed at the layer that has it. Telling the operator "cold pool,
+  attach mode" when the truth was an EACCES on the profile is better than
+  silence and still not the truth.
+
+- [ ] GOAL 178: the reason for a failed page open is destroyed one layer below
+  the one GOAL 176 made visible, so the honest report is still not the truth.
+
+  - **THE MEASURED RESIDUE:** `pool.warm()` absorbs a per-page failure with a
+    `try/catch { break }`, so the rejection never reaches `http.ts` and no error
+    message exists to report. GOAL 176 made the OUTCOME visible
+    (`/status` + `/health` `bootWarm{attempted,ok,idlePages,browser,reason}`) by
+    measuring the pool's state afterwards. That is strictly better than silence
+    and it is still an INFERENCE: "cold pool + attach mode" is what it reports
+    when the truth was an EACCES on the profile or a missing binary.
+  - **THE TARGET STATE:** `warm()` returns a per-site outcome carrying the real
+    cause (`{opened, failed, reason}` per site), and the `bootWarm` block
+    composes its report from THAT rather than from pool state read afterwards.
+    The failure mode to preserve is the GOAL-176 one: still best-effort, still
+    starts, never a hard refusal.
+  - **THE HAZARD, named because it is the reason this was left alone:** the
+    per-page `try/catch { break }` is almost certainly load-bearing — it stops a
+    boot warm from hanging on one dead site, which is the GOAL-156 wedge class.
+    Removing it to recover the reason would put the 4.77-hour wedge back. **The
+    catch must survive; only its DISCARD has to change.** A lane must prove that
+    by mutation before it claims success: delete the catch, show the wedge test
+    goes red, restore it.
