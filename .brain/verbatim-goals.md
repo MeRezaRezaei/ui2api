@@ -2593,3 +2593,105 @@ because it is now the third time.
     treated the count as a maintenance chore rather than as a duplicated owner.
     The cost is now measured in red CI pipelines (three consecutive ones went red on
     this) and in collisions between lanes.
+
+## ROUND N+153 (2026-10-02) — one owner per fact, by subtraction and by derivation
+
+- [x] GOAL 189: "is this the chrome owner?" has one implementation. (closed
+  2026-10-02, `9fbf1c2`)
+
+  **THE BRIEF SAID TWO IMPLEMENTATIONS. THERE WERE THREE** — and the third,
+  `isThisProcessOwner()` in `chrome-daemon.ts`, was found by the NEW GATE rather
+  than by the investigation. **Leaving it was not optional: the gate would have
+  fired on it immediately and been decorative on its first run.** That is the
+  argument for writing the gate before the refactor rather than after.
+
+  All three now derive from one exported comparison, and the decision is recorded
+  in `passwdEntry()`'s doc block: **NSS (`getent passwd`) is the source,
+  `/etc/passwd` is not** — it is only the first file of the passwd *database*, so
+  an NSS/LDAP owner has no line there, and `getent` is what `id -u` and libc use.
+  The recorded risk is that `getent` resolves through `PATH`, accepted because the
+  alternative refuses an owner that demonstrably exists. Only the UID is cached,
+  not the passwd entry, so a newly created home is still seen — **trading a
+  stale-uid bug for a stale-home bug, deliberately.**
+
+  **THE CALIBRATION SET HELD, AND THAT IS THE ONLY PROOF THAT MATTERS HERE:**
+  GOAL 187's `chrome-owner-launch-refusal` was green **before and after, with zero
+  assertion changes**. A consolidation that quietly became a fail-open or a
+  fail-closed regression would have shown there.
+
+- [x] GOAL 190: the count has ONE owner. (closed 2026-10-02, `458cbcf`)
+
+  The figure appeared in four hand-maintained places and moved 159 → 168 this
+  session, every step a manual four-place edit; three pipelines went red on it and
+  two lanes collided on the lines. **Now it appears once**, and README keeps the
+  *derivation command* — the instruction was always the useful part; the number
+  was never it.
+
+  **THE PART THAT MATTERS IS THAT TWO ASSERTIONS WERE ENCODING THE DUPLICATION.**
+  `checkReadmeFileCount`'s "no figure → a problem" became "no figure **and** no
+  derivation → a problem", anchored on the `node -e` command rather than on prose
+  so two unrelated passages cannot pair up. **That is an inversion, not a
+  relaxation** — the state that prints nothing and explains nothing is still red,
+  measured. And `readiness-evidence-truth` deleted exactly one assertion, the one
+  demanding a restated number exist, keeping its "(n) must equal live" verbatim.
+
+  **THE TRAP IS NOW PINNED AGAINST ITSELF.** That file had already been bitten:
+  invisible ANSI escapes made its regex match nothing, so it reported *"cites no
+  parenthesised count any more — re-pin it"* while the number was **correct on
+  disk**. **A correct number reported as a missing one is exactly what leads the
+  next maintainer to re-pin it — manufacturing the second copy this commit
+  deletes.** So the gate now asserts that **no message it can emit contains
+  `/re-?pin/i`**: the instruction that would recreate the duplication cannot come
+  back through the same gate.
+
+  Anti-vacuity at live=168: wrong figure → 1 problem (rule 1 untouched); no figure
+  and no derivation → 1; the real README → 0.
+
+  **AND A STALE MUTATION WAS FOUND BY THE DELETION ITSELF:** the mutation test's
+  `replace()` became a no-op once the figure was gone and died on its own "must
+  actually alter the doc text" guard. **A mutation can be invalidated by the very
+  change it was written to police**, which is a failure mode with no red to
+  announce it.
+
+- [ ] GOAL 191: five lanes this session returned truncated results, and the two
+  that produced a *tree* both did so by dying **after** the doc/product edit and
+  **before** the gate that polices it.
+
+  - **MEASURED:** lane `22d09a22` deleted the count from both documents, left a
+    README sentence claiming `doc-numbers-truth` "pins both directions", and died
+  at *"Now the gate. Replacing the assertion that required the copy"* — leaving
+  the tree **red** (6 failures) and the README sentence **false**. Lane `1aff9da3`
+  did the same shape on the credential path earlier. **Both died at the same
+    boundary: between making a change and making the check that polices it.**
+  - **WHY THIS IS WORTH A GOAL RATHER THAN A NOTE:** in both cases the residue
+    *reads as finished*. The docs are edited, the prose is confident, the claim
+    about the gate is plausible and specific — and none of it was true until a
+    second lane wired the check. **A confident sentence about a gate that has not
+    been updated yet is the most expensive thing this loop can leave in a tree,
+    because it is believed.** It is the same shape as GOAL 183's inert throw: code
+    that describes a guarantee it does not deliver.
+  - **THE STRUCTURAL ANSWER IS ALREADY PARTLY IN HAND** — GOAL 186's short-turn
+    split (decide separately from implement, mutation-proof separately again) —
+    but the surviving hole is precise: **a lane that edits a doc and is expected
+    to edit the gate that reads that doc is one turn too long.** The honest
+    options are to dispatch the gate update as its own lane by default whenever a
+    doc sentence names a gate, or to forbid doc sentences from naming gates at
+    all. **Decide which, and record it.**
+
+- [ ] GOAL 192: `userExists()` runs its own `getent passwd` — the fourth passwd
+  lookup, left deliberately alone.
+
+  - **MEASURED, by the GOAL 189 lane and reported rather than fixed:** it asks a
+    **different question** (does this user exist) from the one just consolidated
+    (what is this user's uid), and it is an injectable dep already exercised by
+    the provisioning tests. So it is *not* a drifted duplicate of the same fact.
+  - **But it is still a second reader of the same database, reached by a second
+    `getent` invocation**, and the GOAL 189 decision explicitly reasoned about
+    `getent` resolution risks. **A lookup that exists because nobody folded it is
+    the same latent-drift shape as the three that were folded.**
+  - **The honest question is not "fold it" but "does it belong to the same
+    owner?"** If `passwdEntry()` is now the single reader of the passwd database,
+    then `userExists()` should be `passwdEntry(user) !== null` — one reader, two
+    questions — **provided** the injectable dep the provisioning tests rely on
+    survives. That dependency, not the lookup, is the real constraint, and it
+    should be established before anyone changes it.
