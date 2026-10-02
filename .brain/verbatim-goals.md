@@ -2520,3 +2520,76 @@ because it is now the third time.
   - **The honest fix is subtraction, not more gates:** either derive the copies at
     check time or **delete them**. `readiness-evidence-truth` already computes the
     live figure and compares, so the gate can exist without the doc restating it.
+
+## ROUND N+152 (2026-10-02) — GOAL 187 closed; the short-turn structure, measured
+
+- [x] GOAL 187: the untested browser-launch refusal. (closed 2026-10-02, `a948e39`)
+
+  Seven tests, eleven mutations all red, and **no new seam invented** — the guard
+  is private and zero-arg, reached through `launchBrowser()`, and its three inputs
+  (env knob, `process.getuid`, an owner name absent from `/etc/passwd` so the
+  guard's own lookup returns its `-1` sentinel) are all injectable without touching
+  `src/`.
+
+  **THE ASSERTION THAT MATTERS IS A MARKER FILE, NOT THE ERROR TEXT.** Every case
+  pins `executablePath` at a canary script that touches a marker and exits 1, so
+  "refused and then spawned anyway" is caught rather than inferred from wording.
+
+  **M8 IS THE ONE THAT EARNED THE SUITE.** A first six-test version was **GREEN
+  with the `/etc/passwd` lookup deleted** — the owner case drove the `-1` sentinel,
+  so "admit the owner" and "admit anyone whose uid is -1" were indistinguishable.
+  Test 4 (root, uid 0 by definition, nothing read from the host) killed it. **A
+  test found vacuous by mutation rather than shipped is the entire point of running
+  mutations**, and it happened again here, in a suite that had eleven mutations
+  designed to prove it.
+
+  **IT DELIBERATELY DID NOT ROUTE THROUGH `resolveChromeOwner()`** — that function's
+  `runningAsOwner` is a *different* implementation (`getent`, compared numerically),
+  and testing it there would have tested the wrong function. Two answers to one
+  question is now a recorded finding rather than a hidden divergence.
+
+- [ ] GOAL 189: one question — "is this process the chrome owner?" — has TWO
+  implementations that can disagree, and only one is now tested.
+
+  - **MEASURED, from GOAL 187's own report.** `isChromeOwnerProcess()`
+    (`src/runtime/browser.ts:160`) resolves the owner uid by reading the user's
+    line in **`/etc/passwd`**, cached in a module `Map`, with `"-1"` as the
+    sentinel when no line matches. `resolveChromeOwner().runningAsOwner`
+    (`src/runtime/chrome-owner.ts:126`) resolves it by **`getent`** and compares
+    `Number(uid)` vs `Number(entry.uid)`.
+  - **THE TWO DISAGREE ON A REAL CASE:** an account that exists in NSS/LDAP but has
+    no `/etc/passwd` line gets `-1` from the guard (so a real process is correctly
+    NOT the owner) and a real uid from `getent` (so the same process IS reported as
+    the owner). **The readiness gate and the launch guard can therefore state
+    opposite things about the same running process**, which is exactly the class
+    this project keeps discovering: two owners of one fact, drifting.
+  - **THE FIX IS DERIVATION, and it is the same fix GOAL 177 used for the profile
+    path:** one resolver, one comparison, and the second site imports it instead of
+    re-deriving. **The test corpus from GOAL 187 becomes the calibration set** — it
+    already pins the guard's half across eleven mutations, so the refactor has a
+    red-net to land on.
+  - **THE HAZARD, named before anyone starts:** this is the guard that decides
+    whether the daemon drives the dedicated user's Chrome. A refactor that makes it
+    fail-OPEN would start driving whichever profile it finds; one that makes it
+    fail-CLOSED would refuse to launch at all. **Either regression is worse than
+    the duplication**, so the mutation set from GOAL 187 must stay green throughout,
+    and `ownerUid`'s `"-1"` sentinel must not become a quiet admission path.
+
+- [ ] GOAL 190: the count has four owners and this session added four test files,
+  each of which required hand-editing all four.
+
+  - **MEASURED TODAY:** every new gate this session cost a registration edit in
+    `package.json` plus **two** figures in `README.md` plus **one** in
+    `.brain/PRODUCTION_READINESS.md` §4.1 — four edits for one file, done by hand,
+    by a lane that was simultaneously told a different lane owned those exact
+    lines (GOAL 181). The count has now moved 159 → 161 → 163 → 165 → 166 → 167 in
+    one session and **every step was a manual four-place edit**.
+  - **THE STRUCTURAL FIX IS SUBTRACTION.** `readiness-evidence-truth` already
+    computes the live figure from `package.json` and compares — so the gate can
+    exist **without the doc restating the number**. Delete the copies: §4.1 should
+    say "the live `package.json` list" with no figure, and the README's second
+    figure should go the same way. **One owner, zero restatements.**
+  - **WHY IT IS STILL OPEN AFTER THREE ROUNDS OF RECORDING IT:** because each round
+    treated the count as a maintenance chore rather than as a duplicated owner.
+    The cost is now measured in red CI pipelines (three consecutive ones went red on
+    this) and in collisions between lanes.
