@@ -2333,3 +2333,86 @@ because it is now the third time.
     worth building before building it** — a gate over a class with zero live
     instances is insurance, and the honest question is what it costs when it is
     wrong.
+
+## ROUND N+150 (2026-10-02) — GOAL 181's prediction, measured four times over
+
+- [x] GOAL 184: the document-citation gate. DECIDED: DO NOT BUILD IT. (closed
+  2026-10-02, ADR-002 in `docs/decisions.md`)
+
+  **The lane built my suggested construction, measured it, and showed it cannot
+  work — then declined to build the gate.** The single reason, and it is the
+  reason this decision is right: **the only scoping that makes such a gate green
+  also makes `phantom-gate-citation`'s ONE REAL PHANTOM invisible**, because the
+  file holding that find (`scripts/ci/forbidden-release-paths.txt`) is excluded by
+  every construction that goes green. Measured, not assumed:
+
+  | construction | citations | unresolved | citation-carrying files invisible |
+  | --- | --- | --- | --- |
+  | comment/prose-scoped (my suggestion) | — | **6, all inside `#` comment lines** | — |
+  | extension-scoped, classify-by-shape | 9 | 0 (green, no baseline) | **9, incl. the real find** |
+  | content-shape classifier | — | — | rejected: the file is 10 non-comment lines in 132, so shape cannot separate it and any threshold is an allow-list in disguise |
+
+  **THE INVARIANT ACROSS EVERY VARIANT: 100% of unresolved citations live in one
+  file, and there are ZERO true phantoms on the claim surface.** A path-list
+  documents its own entries in comments, which is why comment-context parsing
+  cannot separate it from a claim — my suggested escape hatch does not exist.
+  **A gate bought by going blind elsewhere is the same vacuous-gate failure this
+  repo has produced twice, one level down.**
+
+  ADR-002 records four specific, reversible conditions under which it becomes
+  worth building — the sharpest being: *a construction appears that excludes the
+  path-list by content while keeping the real find visible.*
+
+- [ ] GOAL 185: the count that has FOUR owners, and one owner of those four was
+  making its own gate unsatisfiable.
+
+  - **MEASURED, and this is GOAL 181's prediction confirmed rather than
+    theorised.** "How many test files exist" now has **four** hand-maintained
+    copies: `package.json`'s `test:unit` list (the real one), **two** figures in
+    `README.md`, and `.brain/PRODUCTION_READINESS.md` §4.1. Adding four test
+    files this session left `§4.1` citing 159 against a live 166, and **three
+    consecutive CI pipelines went red on exactly that** (1301, 1302, and the
+    count half of 1299). The gates caught it every time; what they could not do
+    was stop it needing catching.
+  - **AND THE FOURTH OWNER WAS ALSO BROKEN IN A WAY NOBODY NOTICED:**
+    `.brain/PRODUCTION_READINESS.md` contained **two embedded ANSI escape
+    sequences** inside the §4.1 cell — `(ESC[33m166ESC[39m)`, written by an
+    earlier agent that captured coloured terminal output into a committed
+    markdown file. The gate reads `\((\d+)\)`, so through invisible escapes it
+    matched **nothing**, and the failure mode it reported was the *opposite* of
+    the truth: **"4.1 cites no parenthesised count any more — re-pin it."** A
+    correct number presented as a missing one. That is the most misleading
+    failure mode a doc gate can have: it told the next maintainer to re-pin a
+    citation that was already right, which would have produced a second copy.
+  - **THE STRUCTURAL FIX, which is the whole point:** stop hand-maintaining the
+    number. Either derive all four copies from `package.json` at check time (the
+    gates already can — `readiness-evidence-truth` computes `live` and compares),
+    or **delete the copies** and leave the one owner. Two figures in one README
+    for one number is already a duplicated owner twice over.
+  - **THE GENERALISED CLASS, worth one gate:** **no committed markdown file may
+    contain ANSI escape sequences.** They are invisible in review, they make
+    regex gates silently stop matching, and the symptom they produce reads like
+    a logic error in the gate rather than corruption in the document. Measured
+    scope: one file here, but nothing currently prevents a second.
+
+- [ ] GOAL 186: the wave lost a lane to silence, and the four truncated lanes are
+  now the dominant failure mode of this loop.
+
+  - **MEASURED:** `6bf9ce4f` (GOAL 183 — "make a source change shipped without a
+    test" into a gate) sat at `status: running` for ~11 minutes after a cached
+    `thinking: Write now.`, wrote **no file and staged nothing**, and spawned no
+    process. It was cancelled. **Cancelling cost nothing precisely because there
+    was no residue** — which is the one situation where cancelling a quiet lane
+    is free, and it is not the situation the doctrine warns about.
+  - **THE COUNTING IS THE FINDING: five lanes this session, four returned
+    truncated or empty results and one was cancelled.** Every one of them was
+    dispatched with a long brief. **The common factor is not the task; it is the
+    turn length.** Each brief asked for investigation, a decision, an
+    implementation, a mutation proof, registration, and a structured report — six
+    deliverables — and the report is what gets dropped.
+  - **THE CANDIDATE FIX, to be decided not assumed:** cap a lane at
+    investigate-decide-implement, and dispatch the mutation proof as a SEPARATE
+    lane against the finished work. The second is the part that keeps being lost,
+    and a lane that is only asked to prove an existing change red has a far
+    shorter turn — which is why it survives. **The cost is an extra round trip
+    per goal; the benefit is that the gate stops being the thing that dies last.**
