@@ -2416,3 +2416,107 @@ because it is now the third time.
     and a lane that is only asked to prove an existing change red has a far
     shorter turn — which is why it survives. **The cost is an extra round trip
     per goal; the benefit is that the gate stops being the thing that dies last.**
+
+## ROUND N+151 (2026-10-02) — the short-turn structure works, and GOAL 183's gate is REFUSED with evidence
+
+- [x] GOAL 185: the ANSI class. (closed 2026-10-02, `faa25d7`)
+
+  Measured across all **102 committed `.md` files**: zero raw ESC bytes outside the
+  one already fixed. Gate built anyway, and the brief made the distinction explicit
+  so it is not read as the GOAL 184 mistake — **GOAL 184 was refused because every
+  green scoping also hid a real finding; here a raw ESC byte in committed markdown
+  is corruption with no legitimate case**, and the legitimate case (documenting an
+  escape) is written as TEXT and is asserted as a negative direction so the gate
+  cannot rot into catching ordinary prose. `9/0` baseline -> `3 FAIL` with a planted
+  real byte -> `9/0` restored. **The plant reproduced the incident verbatim**:
+  GOAL 149 reported "cites no parenthesised count any more" while `(166)` sat
+  correct on disk. The misleading diagnostic is now reproducible on demand.
+
+- [ ] GOAL 183: a source change shipped with no test. **REFUSED — do not build it.**
+  (decided 2026-10-02; evidence below)
+
+  **THE DECISIVE FACT, and it kills the idea outright: the residue was NEVER
+  COMMITTED.** The lane died with the change uncommitted in the working tree, and
+  both recovery commits (`61d65a1`, `4c231db`) shipped `src/runtime/session-store.ts`
+  *together with* new test files. `git fsck --lost-found` shows only `WIP on main:`
+  stash commits — **no orphaned credential-path commit exists**. A commit-range gate's
+  input is a commit range. **The gate would have passed, silently, on the exact
+  incident that motivated it.**
+
+  **AND IT HAS NO FALSE-POSITIVE BASELINE — it has ONLY true positives, which is
+  exactly why it would still misfire.** Measured over **662 non-merge commits**:
+  220 touch `src/**`; 173 (78.6%) also touch `test/**`; **47 (21.4%) are `src/**`
+  only**; and of those 47, **ZERO have no non-comment code churn**. So
+  `src-changed ∧ ¬test-changed` **cannot be narrowed by any comment/refactor
+  filter, because the repo contains no instance to calibrate one against.** There
+  is no scoping that is green today; the only green scoping is a threshold or an
+  allow-list — the vacuous shape GOAL 184 refused and this repo has shipped twice.
+
+  **THE REPO'S REAL CADENCE MAKES IT UNWORKABLE.** src-only **streaks**: 38 total,
+  **31 of length 1**, 7 of ≥2, max 4 — and **35 of the 47 got their test within
+  3 commits**. The house style is a two-commit rhythm (behaviour → gate). **A
+  gate evaluated per-commit fires on the FIRST HALF OF A NORMAL, HEALTHY
+  WORKFLOW**, and a gate that cries wolf on 74% of its hits gets switched off,
+  which is worse than never having built it.
+
+  **"BEHAVIOUR CHANGE" IS NOT DECIDABLE FROM A DIFF HERE.** Spot-checking the 12
+  with no nearby test: `4b7ee4b` (a `tool_choice` consent gate in
+  `src/prompt/openai.ts`) *is* asserted by `test/openai-full-contract-truth.test.ts:715`,
+  committed separately. A diff-only detector cannot tell "behaviour changed, the
+  test is in the next commit" from "behaviour changed, never tested".
+
+  **THE LANE'S STRONGEST ARGUMENT AGAINST ITS OWN VERDICT, recorded because it
+  is the honest part:** the repo commits at a two-commit cadence, so "fires on the
+  first half of healthy work" is partly an artefact of *this repo's* habit rather
+  than a property of the idea. In a repo that shipped code+test atomically this
+  gate would be obviously right. **The NO is a statement about ui2api's actual
+  commit rhythm, not a proof the detector is unsound in general** — and if the
+  doctrine ever mandates atomic code+test commits, this verdict flips to YES and
+  the 47-commit corpus becomes the calibration set.
+
+  **THE RIGHT TOOL FOR THE REAL FAILURE, which is not a CI commit-range gate:** a
+  **pre-commit / pre-push hook over the STAGED set** (`git diff --cached`). The
+  failure GOAL 183 describes is uncommitted residue; that is the surface where it
+  is visible. Build it only once a green scoping exists that keeps a real finding
+  visible.
+
+  **AND THE STRUCTURAL FIX IS ALREADY DECIDED, in the goal text itself:** make the
+  gate a SEPARATE dispatch from the behaviour change, so a change is never
+  unaccompanied. That converts the truncated-lane failure from *undetectable* to
+  *structurally impossible*, costs one round trip, and — measured this session —
+  **works**: the short decide-only and implement-only lanes dispatched under it
+  completed in 41s and 289s where six-deliverable lanes ran 10+ minutes and four of
+  five died truncated.
+
+- [ ] GOAL 187: a browser launch now HARD-THROWS for a non-owner process, and no
+  test anywhere asserts it.
+
+  - **MEASURED, and found by reading source while the GOAL 183 lane was looking for
+    something else:** commit `4967d9d` (2026-09-29) added `isChromeOwnerProcess()`
+    and made the browser launch **hard-throw** for a non-owner process in
+    `src/runtime/browser.ts`, with `testfiles=0`. `grep -rn "refusing to spawn\|isChromeOwnerProcess"
+    test/` returns **empty** — nothing asserts the refusal. Its follow-up `07f779a`
+    rewrote that guard and also shipped no test.
+  - **WHY IT MATTERS MORE THAN A MISSING TEST USUALLY DOES:** this is the guard
+    that decides whether the daemon drives the dedicated user's Chrome or refuses.
+    The repo's own doctrine says the point of use is a dedicated Linux user and
+    that the operator's interactive browser **cannot** be driven — "that is a wall,
+    not a bug to engineer around". If the refusal silently stops firing, the
+    service starts driving whichever profile it can find, and the property the
+    whole chrome-owner design exists to protect is gone with **no test to notice**.
+  - **IT IS ALSO THE SHARPEST AVAILABLE CALIBRATION SET** for GOAL 183: a genuine
+    untested critical path, found by reading rather than by a gate — which is the
+    evidence that the failure mode is real even though the proposed gate was
+    correctly refused.
+
+- [ ] GOAL 188: the count that four owners maintain is still four owners, and
+  GOAL 185 fixed the corruption but not the duplication.
+
+  - The ANSI escapes are gone and the citation matches the live number. **But the
+    number is still hand-written in four places** — `package.json`'s `test:unit`
+    list, **two** figures in `README.md`, and `.brain/PRODUCTION_READINESS.md` §4.1
+    — and every test file added this session required editing all of them by hand.
+    Two lanes in one wave collided on exactly those lines (GOAL 181).
+  - **The honest fix is subtraction, not more gates:** either derive the copies at
+    check time or **delete them**. `readiness-evidence-truth` already computes the
+    live figure and compares, so the gate can exist without the doc restating it.
