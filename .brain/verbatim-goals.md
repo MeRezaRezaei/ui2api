@@ -2695,3 +2695,89 @@ because it is now the third time.
     questions — **provided** the injectable dep the provisioning tests rely on
     survives. That dependency, not the lookup, is the real constraint, and it
     should be established before anyone changes it.
+
+## ROUND N+154 (2026-10-02) — GOAL 192 folded, and the ledger reconciled
+
+- [x] GOAL 192: the fourth passwd lookup. **FOLDED** — the brief called it the one
+  deliberately left alone. (closed 2026-10-02, `f0f1246`)
+
+  **THE EVIDENCE OVERTURNED THE REASON IT WAS DEFERRED.** `passwdEntry()`'s doc
+  block already declared itself *"THE ONE passwd LOOKUP … NSS is the source"* —
+  and `xhost-capture.ts:127` was a second `execFileSync getent passwd`.
+  **The recorded invariant was already false, and the existing rules were
+  structurally blind to it**: R1 pinned the passwd *FILE* and R2 the getuid *READ*,
+  so a second reader of the same *DATABASE* sailed through both. **Two rules that
+  each check a slice of a fact will both pass while the fact is duplicated** —
+  which is the strongest argument in this session for gating the QUESTION rather
+  than the mechanism.
+
+  **AND THE DISAGREEMENT WAS OBSERVABLE, NOT THEORETICAL:** `browserHomeCheck()`
+  asks `userExists(user)` and then reads `resolveChromeOwner().missing`, which *is*
+  `passwdEntry(user) === null`. The old `userExists` fell back to a `/home/<user>`
+  probe, so on a deleted / half-provisioned / NSS-invisible account with the home
+  directory left behind, **one readiness report printed "ui2api OS user present"
+  AND "no such user: ui2api" in the same run.**
+
+  The injectable seam survived exactly: the fold changed only the DEFAULT's body,
+  so a stubbed `() => true` never reaches the lookup, and R5 now pins that shape
+  mechanically — a fold that broke injectability fails the gate instead of quietly
+  making the function untestable.
+
+  **THE GATE CAUGHT TWO OF ITS OWN FALSE POSITIVES, both of which would have
+  shipped:** a word-only rule fired on the string `"passwd"` used as a **secret
+  filename** in `redact.ts`/`file-attach.ts`, and the derivation pins were
+  **satisfiable by prose** because the doc blocks name the function. Both fixed —
+  proximity-to-exec, and comment-blanked source — with the false cases pinned.
+
+- [x] GOAL 193: the wave ledger reconciled against the code. (closed 2026-10-02,
+  `16eb81e`)
+
+  **A LEDGER IS NOT A RECORD, IT IS A WORK QUEUE — and three of its seven items
+  were work already done.** A stale entry there does not sit quietly; it spends
+  the next lane's whole budget rediscovering that the code moved on. Measured:
+  **3 of 7 fully stale, 2 of 7 half stale, 2 genuinely open.**
+
+  The most valuable output was **two refusals to take the ledger at its word:**
+
+  - **`package.json` was closed BY DECISION, not by derivation.** The list is still
+    hand-typed; what closed the item is a decision naming it the single owner with
+    every other copy derived from it. Recorded with that distinction, because
+    *"hand-typed is now true by intent"* is a different statement from *"hand-typed
+    is an oversight"* and the next maintainer needs the difference.
+  - **`verification-class.ts:157` claims its no-answer matcher is "taken from the
+    single template that produces it."** It is a literal regex, and the emitter
+    sentence is restated as a string literal in two more test files. **A comment
+    asserting a derivation no code performs** is the fifth instance of the
+    phantom-claim class this session found, and it stayed OPEN rather than being
+    closed on the comment's authority.
+
+  **AND THE HONESTY RULE THAT GOVERNS THIS CLASS, stated once:** an item wrongly
+  marked DONE is worse than one wrongly marked OPEN — it removes work that still
+  needs doing. This session has already paid for that mistake in the worst
+  currency: an analysis concluded "no leak, flip approved", the conclusion was
+  wrong, and the operator's private brain was public for two minutes. **A ledger
+  that over-claims completion is more dangerous than one that under-claims it.**
+
+- [ ] GOAL 194: the phantom-claim class has FIVE instances now, and four of them
+  were found by hand. The durable fix is to gate the claim.
+
+  - **MEASURED, all five, in one session:**
+    | # | the claim | the reality |
+    | --- | --- | --- |
+    | 1 | `test/chrome-profile-path-truth` is the gate | file absent |
+    | 2 | `test/posture-scan-truth` is the gate | file absent — and the claim was TRUE, the hole real |
+    | 3 | `test/session-injection-fidelity` asserts the replay ran | file absent; the claim was also FALSE (marker written, never read) |
+    | 4 | a `docs/*.md` derivation is stated in a comment | 4 unresolvable, 0 true phantoms → **gate correctly DECLINED** |
+    | 5 | `verification-class.ts:157` matcher is derived from the emitter | a literal regex; the emitter is restated in two tests |
+  - **TWO OF THE FIVE ARE `test/*.test.ts` CITATIONS, and GOAL 180's gate now makes
+    that class impossible.** The remaining three are a different shape: a comment
+    asserting a **derivation** rather than naming a file. **A gate that requires a
+    comment claiming a derivation to point at an import, an assignment from a
+    shared constant, or a named generator would catch #3 and #5** — and would have
+    to be scoped so it does not fire on the four `public-repo-paths.txt` entries,
+    which is precisely the trap GOAL 184 measured and declined to walk into.
+  - **THE SHARPEST FORM OF THE ARGUMENT:** instances 1, 2 and 3 were each found by
+    a lane *looking for something else*. **The class is cheap to detect and
+    expensive to detect late**, and every instance so far has been a comment
+    asserting a guarantee with nothing behind it — the same shape as GOAL 182's
+    inert `throw`, which is the most expensive thing this loop has found.
