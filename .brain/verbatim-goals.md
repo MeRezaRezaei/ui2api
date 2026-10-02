@@ -2177,3 +2177,159 @@ delegated lanes unrecoverable. Measured on resume, before dispatching:
     catch must survive; only its DISCARD has to change.** A lane must prove that
     by mutation before it claims success: delete the catch, show the wedge test
     goes red, restore it.
+
+## ROUND N+148 (2026-10-02) — the wave after the crash, and what the lanes found instead of what they were told
+
+Both lanes of this round CONTRADICTED their brief rather than following it, and
+that is the whole reason the round produced anything. Recorded as the pattern,
+because it is now the third time.
+
+- **GOAL 178's premise was wrong.** The `.catch(() => undefined)` I had pointed
+  THREE lanes at could not swallow anything, because `warm()` never rejects. The
+  real discard was one layer down, in `pool.ts`, outside every file list I had
+  written. Two of those lanes burned their whole budget rediscovering it.
+- **The hazard I flagged as "almost certainly load-bearing, do not undo" was
+  UNPINNED.** Deleting the whole catch turned a test red; deleting only the
+  `break` — the part that actually stops a boot warm re-marching on one dead
+  site — left **65 pass / 0 fail**. The gate the lane wrote now pins it (remove
+  the break -> 5 pass / 1 FAIL, "saw 3 attempts"). **I asked for the hazard to
+  be proven load-bearing before changing it, and the answer was that nobody had
+  ever checked.** Asking was still the right instruction: it is what turned an
+  unpinned hazard into a pinned one.
+- **GOAL 179's premise was wrong in the opposite direction.** I told the lane the
+  comment was probably aspirational and that deleting it might be the honest
+  answer. It was not aspirational: `chrome` is ranked 4th in `PROFILE_CANDIDATES`,
+  `resolveChromeOwner()` will select and drive it, and the scanner never walked
+  it — so `profile add-all` would never have seen those cookies. **The new gate
+  went RED ON FIRST RUN.** Deleting the comment would have deleted a true
+  statement about a live hazard. **I offered the lane a shortcut that would have
+  hidden a real defect, and it refused it.**
+
+- [x] GOAL 179: the phantom gate. (closed 2026-10-02, `5476ba6`)
+
+- [x] GOAL 178: the reason for a failed page open reaches `/health`. (closed 2026-10-02, `5476ba6`)
+
+- [ ] GOAL 180: `src/runtime/session-store.ts:444` names
+  `test/session-injection-fidelity.test.ts` as the gate asserting that absence of
+  `__ui2api_replay_skipped` proves the replay ran. **That file does not exist.**
+  This is the third instance of the phantom-gate class and the highest blast
+  radius of the three, because the claim is on the CREDENTIAL path.
+
+  - **WHY IT MATTERS MORE THAN THE OTHER TWO:** the other two were naming a gate
+    that would catch a *routing* regression. This one names a gate that would
+    catch a **replay that silently did not happen** — the class where a session
+    snapshot is written, reported as injected, and the browser actually runs
+    signed out. The marker `__ui2api_replay_skipped` is the only evidence that
+    would distinguish those, so a gate that does not exist is the difference
+    between "we know the replay ran" and "we recorded that we intended to".
+  - **IT IS THE THIRD, AND THE CLASS IS NOT ONE-OFF.** The sweep found six
+    names of absent test files: this one and `posture-scan-truth` (now real, by
+    GOAL 179) are the only LIVE claims in `src/`; `release-exclusion-single-
+    source.test.ts` is cited by `scripts/ci/forbidden-release-paths.txt` and is
+    probably an intentional *forbidden* path — verify before "fixing" it; the
+    rest are audit proposals in `scripts/audit/*.md` and historical entries in
+    this index, which are records, not claims.
+  - **THE STRONGER FORM OF THE FIX, which is the point of the class:** a gate that
+    can be named by a comment and then never written will be named again. The
+    durable fix is a gate that FAILS when `src/` cites a test file that does not
+    exist — the claim itself becomes checked, so the class cannot regrow silently.
+    Do that whether or not the underlying fidelity gate is written in the same
+    round.
+
+- [ ] GOAL 181: two lanes in one wave edited the SAME `README.md` count line and
+  neither saw the other, because collision analysis covered source files and not
+  the registration lines every new test file forces you to touch. It converged
+  on the right number by luck, not by design.
+
+  - **MEASURED:** lane A took 161 -> 163; lane B had already taken 161 -> 162;
+  the file ended at 163, which happens to be the true count (163 files on disk,
+  163 in `scripts["test:unit"]`). **The correct value was reached by two wrong
+  edits that happened to agree**, and only because `test/doc-numbers-truth
+  .test.ts` existed to check the result afterwards.
+  - **WHY IT IS STILL A GOAL AND NOT A NOTE:** the same collision one round
+  earlier produced a wrong number (`150` left stale beside `161`), and the
+  `doc-numbers-truth` gate caught that. So the gate is the backstop, not the
+  plan. **The honest structural fix is to stop requiring a human to restate a
+  count**: `package.json`'s `test:unit` list is already a duplicated owner of
+  "which tests exist" (open item #4), and the README figure is a THIRD copy of
+  the same fact. Derive all three from one source, or delete the README copy.
+
+## ROUND N+149 (2026-10-02) — the credential path, and a fourth truncated lane
+
+- [x] GOAL 182: the credential-path throw is no longer inert. (closed 2026-10-02, `4c231db`)
+
+  **`injectSnapshot` resolved `void` on a total failure while its own comment
+  claimed "a NAMED failure, never swallowed".** It now returns an
+  `InjectionVerdict`, measures the two channels INDEPENDENTLY and never infers
+  either, THROWS on total failure with a named cause, and returns
+  `outcome:"partial"` + a named reason when one channel survived — because a site
+  with expired cookies but a live localStorage session must still work, so
+  deleting the swallowing catch wholesale would have failed every request to such
+  a site. That tension, and both rejected alternatives, are in
+  `docs/decisions.md` (ADR-001).
+
+  **THE FINDING THAT MATTERS IS ABOUT MY OWN OVERSIGHT.** The first lane died
+  mid-task and I verified its residue by hand — `tsc` clean, the covering tests
+  green — and handed it to a second lane described as "coherent and correct".
+  **It was neither.** Its predicate was
+  `refused.length && !cookiesAccepted && !storageRegistered` with
+  `cookiesAccepted` initialised to `cookies.length === 0`, so a **cookie-free
+  snapshot whose replay script was refused injected NOTHING and returned
+  `partial`** — the request proceeded against a certainly-signed-out page. That
+  is the ORIGINAL defect, renamed: a channel never attempted was being counted as
+  an acceptance. Its throw text would also have lied, asserting "N cookie(s) were
+  refused" for a snapshot carrying none.
+
+  **The lesson is not "verify more"; it is that compiling and passing the tests
+  that exist are not verification of a change that has no test.** A residue whose
+  entire purpose is a defect that no test can currently see was exactly the thing
+  a green `tsc` says nothing about. **A behaviour change on a path with no gate
+  is unverified no matter how clean it compiles** — and I described it as verified
+  because I had run the two checks that could not detect the bug.
+
+  **CALLER SAFETY, measured across all 22 sites** rather than assumed: 21
+  propagate honestly. `/prompt` lands in the generic 500 that deliberately does
+  not echo internal text, so that client sees `internal_error` and the cause
+  lives only in the daemon journal — honest but unnamed. `analyzer/explore.ts`
+  continues on an anonymous page: a deliberate downgrade, recorded as one.
+
+- [ ] GOAL 183: four lanes this session returned TRUNCATED results, and every one
+  of them died at a boundary rather than in the middle of an edit.
+
+  - **MEASURED, this session:** `e51f0a5b` (fanned out, returned one line, left a
+    clean tree), `a6608c42` (returned a truncated diagnosis, clean tree),
+    `1aff9da3` (returned the literal string *"Now the gate test file:"* — killed
+    between writing the behaviour change and writing its gate), and one more.
+    Only the last left residue, and that residue shipped a renamed copy of the
+    exact bug the goal existed to kill.
+  - **THE SHAPE IS THE FINDING: three of the four died at a HANDOFF, not during
+    work.** A lane that has written behaviour and not yet written its gate is the
+    single most dangerous state this system can be in: it looks finished, it
+    compiles, it passes every test that exists, and it is unverified. **A lane
+    that must write code AND prove it should not be trusted to do both in one
+    turn** — the second is the part that gets dropped when the turn is cut.
+  - **THE CANDIDATE FIX, to be decided rather than assumed:** make the gate a
+    SEPARATE dispatch from the behaviour change, so the change is never
+    unaccompanied. The cost is an extra round trip per goal; the benefit is that
+    a truncated lane can no longer leave an unverified credential-path change in
+    the tree looking finished.
+
+- [ ] GOAL 184: the document-citation class is real but has ZERO true phantoms
+  today, and a naive gate for it would fail its first run.
+
+  - **MEASURED by the GOAL-182 lane:** 15 unique `docs/*.md` citations from
+    `src/` + `scripts/`; **11 resolve, 4 do not** — and all 4 are entries in
+    `scripts/ci/public-repo-paths.txt`, an EXCLUSION list naming `.brain/` docs.
+    That is a different shape from a followable claim: a path list, not a
+    "see this file" pointer.
+  - **WHY IT IS STILL A GOAL:** a gate written naively would fail on those 4 on
+    its first run and then need a permanent baseline entry to silence itself —
+    and this session has already produced two gates that shipped vacuous because
+    of exactly that shape. **A gate whose first act is to be silenced is a gate
+    that will be silenced again.**
+  - **THE SCOPE THAT WOULD BE HONEST:** `src/` prose only, where 11/11 resolve
+    today and the class is therefore clean and real; path-list files excluded by
+    construction rather than by a growing allow-list. **Decide whether that is
+    worth building before building it** — a gate over a class with zero live
+    instances is insurance, and the honest question is what it costs when it is
+    wrong.
