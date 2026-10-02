@@ -2781,3 +2781,96 @@ because it is now the third time.
     expensive to detect late**, and every instance so far has been a comment
     asserting a guarantee with nothing behind it — the same shape as GOAL 182's
     inert `throw`, which is the most expensive thing this loop has found.
+
+## ROUND N+155 (2026-10-02) — two DECLINEs, and a brief that described a pre-fix world
+
+- [x] GOAL 195: the redaction hole, which was one boundary over. (closed 2026-10-02,
+  `e22b1c8`)
+
+  **THE BRIEF DESCRIBED A PRE-`[a-z]*` WORLD.** All four named forms have **zero
+  survivors** — the earlier step took that class and a gate already pinned it.
+  **THE REAL LEAK WAS ONE `\b` NEIGHBOUR OVER:** `_` and a digit are `\w`, so `\b`
+  falls *between* `xorg` and `_lock` and neither half matches. **`chromium_headless_shell`
+  is Playwright's actual binary directory** (`~/.cache/ms-playwright/chromium_headless_shell-1228/`,
+  named verbatim in shipped fixtures) and a pathless launch failure returned it
+  **intact — browser tier AND build number.**
+
+  **WHY NOBODY FOUND IT, and this is the transferable finding: THE LEAK IS
+  ASYMMETRIC.** The *absolute-path* spelling does **not** leak — the path rule eats
+  it and the message falls to the fail-closed fallback. The hole opens only on the
+  **pathless** form a classifier's `reason` string takes. **A defect that fires on
+  one spelling and not the other survives review, because review reads the spelling
+  that works.** That is a sharper lesson than the leak itself: when auditing a
+  scrub, test the *worst* spelling of each value, not the one that already passes.
+
+  Corpus **re-measured, not reused**: 25,614 real string literals, **8× the prior
+  3,853**; 98 messages change (0.385%), 90 spans, **0 false positives**, and the
+  gate asserts every changed span strips back to a declared term — the check the
+  276-token defect failed. Disclosed residual: `$CHROME_USER` → `$`, a worse string
+  and the right trade.
+
+- [x] GOAL 196 (ADR-003): the derivation-claim gate. **DECLINED.**
+  (`9a42860`)
+
+  Measured over 122 files: **12 derivation claims, 8 TRUE, 1 FALSE, 3 detector
+  false positives on true claims.** The single false instance
+  (`verification-class.ts:158`) is real and stays an open item — but **the class was
+  narrowed to reach it**, which is ADR-002's standard applied again: two false
+  positives are removable by a defensible rule, the third is not. **Ten hand-built
+  cases, FOUR wrong in BOTH directions** — including a **negated** claim
+  (`mirror.ts:13` says *"not from `store.ts`"*) being flagged.
+
+  **THE VALUABLE OUTPUT IS THE CONSTRUCTION THAT WOULD WORK, and it is not an
+  import check:** an **export-surface** check — *does the named owner export the
+  binding whose text the claim says it takes?* `error-redaction.ts` exports no such
+  template, so the claim dies; `mirror.ts` survives because `safe-segment.ts` **does**
+  export `assertSafePackageSegment` and `mirror.ts` **does** import it. **That
+  distinguishes the two shapes with no allow-list.** Not built, because building it
+  unmeasured would repeat the exact mistake the ADR documents.
+
+- [ ] GOAL 197: the `WIGOLO_*` environment family has no redaction row at all, and
+  the lane verified a knob reaching the wire verbatim.
+
+  - **MEASURED by the GOAL 195 lane and reported, not fixed:** the scrub has a row
+    for `UI2API_*` (66 knobs) and **none for `WIGOLO_*`**, which has 15+ real knobs
+    in `src/runtime/wigolo.ts`. **`WIGOLO_BROWSER_DOWN` was verified reaching the
+    wire verbatim.**
+  - **WHY IT IS THE RIGHT NEXT ITEM:** GOAL 195 just proved the asymmetry trap — a
+    family that is not matched at all leaks in **every** spelling, so this is the
+    same defect class one level more severe than the one just closed. And the fix
+    is the *cheap* direction: **adding a family is not a widening of an existing
+    delete rule**, it is a new row over terms that are unambiguously internal, so
+    the unmeasured-cost objection that blocked `\w*` does not apply.
+  - **THE HAZARD TO RESPECT:** the family prefix is declared as an env-name constant
+    and read indirectly, so the row must be derived from that constant rather than
+    typed — otherwise it is the hand-typed list this repo keeps finding. **Check how
+    `UI2API_*` is currently matched before adding `WIGOLO_*`; if the existing row is
+    itself hand-typed, derive both.**
+  - **AND THE ADJACENT QUESTION, unanswered:** are there other env-name families
+    with no row? Establish the complete set of prefixes the codebase actually reads
+    before adding one, so this is the last such gap rather than the first of
+    several.
+
+- [ ] GOAL 198: the phantom-claim class is now SIX, and two gates were declined in
+  one session — which is itself the pattern worth naming.
+
+  - **SIX instances, and the two declines are the interesting part:**
+
+    | # | claim | outcome |
+    | --- | --- | --- |
+    | 1-3 | `test/*.test.ts` gates that do not exist | **GATED** by GOAL 180 |
+    | 4 | `docs/*.md` citations | **DECLINED** (ADR-002: every green scoping hid a real find) |
+    | 5 | a matcher "taken from the single template" | **open**, ungated (ADR-003 declined: not separable) |
+    | 6 | the env-knob rows: one family matched, another not | **open** (GOAL 197) |
+  - **THE PATTERN: of six claims, the class was gated once, declined twice, and
+    remains open twice.** That is not failure — a gate that had been built for the
+    un-declinable cases would have cried wolf on the other five — but it does mean
+    **the honest total is that a third of this class is now machine-caught, a third
+    is proven ungateable, and a third is uncovered.** Any claim that this class is
+    "handled" would be the same over-claiming this session keeps catching.
+  - **THE ONE GATE THAT DID WORK earned its place by cost:** GOAL 180's file-citation
+    gate had **no false-positive surface** — a non-existent test file is wrong,
+    always — which is precisely why it was buildable while its two neighbours were
+    not. **That is the test to apply to any future claim gate: does a violation
+    exist that is unambiguously a violation? If not, expect the gate to need a
+    baseline.**
