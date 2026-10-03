@@ -2874,3 +2874,95 @@ because it is now the third time.
     not. **That is the test to apply to any future claim gate: does a violation
     exist that is unambiguously a violation? If not, expect the gate to need a
     baseline.**
+
+## ROUND N+156 (2026-10-03) — production pass: branch merged, CI unblocked, one perf win landed
+
+**This round is the one where the repo was BROKEN and the evidence said it was
+fine.** Recorded because both halves of that are worth keeping.
+
+- [x] GOAL 199: the orphan CI branch merged — and it carried a fourth defect that
+  stopped every job from forming. (closed `c23edd5`, `a5dd3c1`)
+
+  `ci/perf-optimization` had sat unmerged since 2026-09-29 with three real,
+  measured fixes main never got: `node_modules/` in the cache (the measured 413),
+  no cache `policy:` (every pipeline uploaded the archive twice), and unprefixed
+  cache keys (seven projects share this runner). **All three were still present on
+  main and are now fixed.**
+
+  **THE FOURTH DEFECT IS THE ONE THAT MATTERS: a top-level `concurrent: 2`.**
+  GitLab's linter, on the config the merge produced:
+
+  > `jobs concurrent config should implement the script:, run:, or trigger: keyword`
+
+  Top-level `concurrent` is not a valid GitLab key — the linter parses it as a
+  **JOB named `concurrent`** with no script and rejects the entire file. Pipeline
+  1327 failed with **ZERO jobs and `yaml_errors: None`**. That combination is not
+  a red test; it is a pipeline that never forms. **So the change whose stated
+  purpose was CI RELIABILITY was the thing that made CI impossible**, and it was
+  authored to fix a 413 — the same failure mode, one layer up.
+
+  **`yaml_errors: None` is the field that sounds like it proves validity, and it
+  proves nothing here.** A config this broken reports no YAML errors, because it is
+  valid YAML and invalid GitLab. The only thing that found it was the linter.
+
+  Two rules, now written into the file itself: **a CI change is verified by the
+  linter and by a pipeline that CREATES JOBS, never by a diffstat**; and **a merge
+  reporting success is not a fix being live** — re-run the branch's OWN stated
+  evidence after merging. That second rule is what caught the surviving
+  `node_modules` entry in `github_release`, a job added four days AFTER the branch
+  was cut, so no three-way merge could have fixed it.
+
+  Verified the fix the way the defect was found: `POST /projects/5/ci/lint` →
+  `{"valid": true, "errors": [], "warnings": []}`, and pipeline 1329 created all
+  six jobs with `build` running on a real runner.
+
+- [x] GOAL 200: duckduckgo's per-request consent-wall wait. (closed `b85dddf`)
+
+  **THE ONE SAFE PERF WIN IN THE PRODUCT, landed.** `waitForTimeout(wall.waitMs
+  ?? 1800)` sat BEFORE `wallVisible` was consulted, so duckduckgo paid 1800ms on
+  **every** request to discover a wall that is usually absent — 1850-2000ms of a
+  measured 9201ms turn, 20-30%.
+
+  Safe where the big one was not, and the asymmetry is the whole argument: acting
+  on the consent wall means click-then-re-send, so it can **never dispatch the
+  prompt sooner**. Dead time is removable here and nowhere else. (The pre-compose
+  wait stays a blind wait — an early probe there is 8000ms faster and silently
+  discards the send.)
+
+  **AND THE RESIDUE I REVIEWED BEFORE COMMITTING HAD A REAL BUG.** Its doc block
+  claimed the ceiling "can never add to it"; the deadline was checked AFTER each
+  read, so a blocking probe is paid for before the loop notices it is out of
+  budget. **Measured: 2300ms against an 1800ms ceiling — a 500ms regression on the
+  flat wait it replaces.** No test caught it because every probe in the harness was
+  instantaneous. Fixed by handing each read the remaining budget and checking the
+  deadline first, keeping one read unconditional so a wall already visible at t=0
+  is still seen. Gate 14/14; reintroducing the unbounded timeout → **1 FAIL,
+  "spent 2300ms against an 1800ms ceiling"**.
+
+- [ ] GOAL 197 (STILL OPEN, and the residue proves why it must not be closed
+  carelessly): the `WIGOLO_*` env family reaches the wire.
+
+  **The lane dispatched to fix it died mid-task and left 584 lines whose OWN GATES
+  WERE RED.** Two failures, both decisive:
+  1. **the family names still reached the wire** — the row replaced `WIGOLO_X` but
+     left the family name readable, and the shipped row let 7+ names through;
+  2. its derived family list matched **~50 unrelated prefixes** (`ALL_`, `API_`,
+     `BASH_`, `BODY`, `CORPUS_`, `CRASH_` …) — a derivation from code identifiers
+     that is far too greedy to be a redaction rule.
+
+  **I reverted it.** A green suite on a change whose own gate says the leak is
+  still open is worse than no change, because it buys the appearance of closure.
+  **Re-do it narrowly: the 7 names actually read from `process.env` in `src/`
+  (measured, not the 12 the first brief guessed), matched as whole tokens, never
+  pre-escaped, and no derivation from arbitrary identifier prefixes.**
+
+- [ ] GOAL 201: the harness lost four lanes to two different failure modes in one
+  wave, and both are worth naming.
+
+  - `child_rejected` ×2, `canceled: parent canceled` ×2 — the latter is my own 503
+    crash killing children, which is the doctrine's documented signature.
+  - **The distinguishing question is not "did it die" but "did it leave residue,
+    and is that residue green."** One lane left 584 lines whose gates were RED and
+    was reverted; another left 80 lines with a real bug and a missing test
+    direction, and became the consent-wall commit once reviewed. **Identical
+    death signatures, opposite outcomes — so the tree, not the status, decides.**
