@@ -4267,3 +4267,117 @@ doc-numbers-truth 17/17 · prod-supervision-truth 26/26 · backpressure-auth-tru
 verbatim P1..P4 · goals P1..P5 · all 68 knob rows share ONE field count (the table parses) ·
 zero stray listeners on the verifier's ports · `/opt/ui2api` still **999632eb** ·
 `ui2api-api.service` active throughout.
+
+## ROUND N+175 (2026-10-03) — GOAL 218: the five ACP defects, split by blast radius, not by file
+
+The verifier returned **10 defects**. One lane for all ten would be a single lane holding
+ten contexts, and four agents have now died on this shape. **The split is by BLAST RADIUS,
+because that is what decides what must not break** — and it happens to divide cleanly.
+
+**LANE A — the two BLOCKERS on the same code path** (`hub` key resolution + the ACP origin,
+plus the refusal sentence that depends on them). These are the same defect wearing two hats:
+`hub run` cannot resolve, and when it does it resolves to a nonexistent origin. **Fixing one
+without the other ships a tool that drives a domain that does not exist.** L1, one goal.
+
+**LANE B — the containment + write-gate pair in `hub publish`.** `--data-dir` is IGNORED
+(hardcoded `resolve(cwd, "data")`, which on this box is the **live credential vault**), and
+files are written **BEFORE** the truth gate, so a FAILED publish leaves
+`data/packages/<host>/*.json` behind. **These two are one defect class in one function**:
+publish does not honour where it writes, and does not gate whether it should write at all.
+Sequencing note: B must not run concurrently with A if both touch `src/cli.ts`'s hub
+commands — **collision analysis before dispatch, not after.**
+
+**LANE C — the ACP server's own surface** (`src/agent/acp.ts`): binds **every interface** on a
+surface that exposes **tool execution**, while the hub pins loopback with a refusal (GOAL 122);
+**never closes the plugin context**, leaking a browser per `tools/call`; and answers
+`initialize` with a hardcoded `protocolVersion` and no negotiation. **Distinct file, no
+collision with A or B** — genuinely parallel.
+
+**THE ORDERING IS THE POINT, AND IT IS NOT OBVIOUS.** Lane A makes the documented sequence
+true. Lane C hardens the surface that A makes reachable. **Doing C before A means hardening a
+door nobody can reach; doing A before C means opening a door that binds `0.0.0.0`.** So **C's
+bind-host gate must land with or before A's reachability** — a dependency, and I am recording
+it rather than pretending the three lanes are independent.
+
+**WHY THE BIND GATE IS NOT A STYLE POINT.** The hub already refuses a non-loopback bind with a
+named message and a deliberate opt-in (`UI2API_HUB_BIND`, GOAL 122). The ACP server exposes
+**more** than the hub does — it drives a browser — and has **no** such control. **A gateway
+that hardened one door and left the tool-execution door open has not hardened anything; it has
+just moved the risk.** The honest fix is the hub's own pattern applied to the broader surface,
+and the browser leak is the same defect wearing a resource hat: a long-lived server that
+accumulates browsers is a resource leak that outlives the request.
+
+**THE STANDARD, RESTATED BECAUSE IT IS NOW LOAD-BEARING ACROSS LANES:** *a named,
+reproducible failure is a SUCCESS; a green claim not earned is a failure.* No fabricated
+traffic, no headless-browser "proof", no invented verdicts. The previous verifier held this and
+returned `PROMISE BROKEN` rather than a comfortable green — **which is the only reason this
+round exists at all.**
+
+## ROUND N+176 (2026-10-03) — GOAL 218 BUILT: publish containment + the ACP surface hardened, and 220 leaked browsers cleaned up
+
+Two lanes, distinct files, run in parallel after the first key-resolution lane died in 48s
+having written nothing (re-dispatched; still owed).
+
+- [x] **LANE B — `hub publish` now honours `--data-dir` and gates BEFORE writing.**
+  `pkgRoot` was `resolve(process.cwd(), "data")`, so the flag was inert — **and on this box
+  that path is the repo's own `drwx------ ui2api:ui2api` credential vault**, the one
+  directory the red lines protect. Now `flags.dataDir ?? resolve(cwd, "data")`, matching the
+  convention `cmdHubRun`/`cmdPluginServe`/`cmdPrompt` already use.
+  **Write-before-truth-gate fixed by ORDER, not by a second gate**: `buildPackage` writes into
+  a `mkdtemp` staging dir → the HTTP PUT (the gate) → files copied into `pkgRoot` **only on
+  `r.ok`**, with `try/finally { rmSync(staging) }`. **No `process.exit` on the refusal path** —
+  it would skip the `finally`; the throw exits 1 through `main()`'s own handler, the house
+  shape. Proved on every failure path (unreachable hub, 401, malformed map) with whole-tree
+  `find` before/after **identical** and zero staging residue.
+  **The lane refused one thing on principle:** it declined to add a client-side preflight
+  (`validatePublishedModule`) because *a second copy of the server's gate is the duplication
+  class `publish-contract.ts` was written to kill*. **Refusing a plausible improvement for a
+  stated architectural reason is a better outcome than adding it and being wrong.**
+- [x] **LANE C — the ACP surface hardened, all four fixed with before/after evidence.**
+  - **Bind gate:** pre-fix `LISTEN *:19311` → now `127.0.0.1:19311`, with
+    `UI2API_ACP_BIND` as a deliberate opt-in mirroring `resolveHubBindHost`'s shape. The
+    refusal states the consequence plainly: *this port executes tools — a wider bind hands
+    anyone who can reach it a real browser driven with your own logged-in session (and, with
+    no auth on this surface, no credential to stop them)*, and the refusal is thrown **before
+    the socket exists** (`ss` confirms nothing ever listened).
+  - **Browser leak:** measured **pre-fix 2 calls → 12 chrome → SIGTERM → 9 orphans
+    surviving, ppid=1, still up 22s later**. Post-fix: **13 → 0**, with the seam visible in
+    the log (`acp server closing (SIGTERM) — releasing the browser this server launched`).
+    **The leak was not theoretical: it was 9 live browsers per server lifetime.**
+  - **Negotiation:** the repo speaks exactly ONE version (`2025-03-26`, and `acp-template.ts`
+    names the same literal). Unsupported → `-32602` naming what IS supported; **absent → ours**
+    — because `test/acp.test.ts` sends `initialize` with `params: {}`, and the ACP handshake
+    means absence yields the server's version. **Pre-fix it LIED: a request for `2026-01-01`
+    got back `{"id":"err-id-42","result":{"protocolVersion":"2025-03-26"}}`.**
+  - **Request handling:** pre-fix `GET /totally/other/path` **dispatched and returned the
+    tool list**, and a broken body returned `id: null`. Now 404/405/400 with `id` echoed
+    (null survives only where no id is knowable). **JSON-RPC-level errors stay HTTP 200 by
+    convention — commented so the next reader does not "fix" it.**
+
+**THE BIND GATE NEEDS A DOC ROW.** `UI2API_ACP_BIND` is a new posture-weakening knob and the
+`knob-effect-truth` gate's A4 will demand an `AGENTS.md` row the moment it is read — **so it is
+recorded here as owed rather than discovered later as a red build.**
+
+**AND THE ROUND COST SOMETHING REAL, WHICH IS WORTH NAMING.** After the lanes finished I found
+**242 Chrome processes against a 172 baseline**. Investigation rather than reflex: **71 were
+genuinely orphaned (`ppid=1`), 70 of them on `/tmp/codeg-acp/` scratch profiles** — **my own
+lanes' browsers, leaked by the very defect Lane C was fixing** (proving a leak means producing
+one). **One was the warm pool's and stayed.** Killing only the scratch-owned 22 parents took
+the box to a true steady state, and **I then verified production rather than assuming**:
+`/opt/ui2api` still `999632eb`, service active, and a **live DOM-read round trip returned
+`ok:true, doneReason:stable, "PONG-POSTCLEAN"`**.
+**A cleanup that kills 220 processes is not finished until a live call proves the service still
+answers — "the process list looks clean" is not evidence that the product works.**
+
+**MEASURED AT FAN-IN (mine):** tsc clean on both trees · acp 3/3 · acp-call-tool 2/2 ·
+plugin 6/6 · hub + hub-runtime + hub-store-containment + hub-mirror + cli-argv +
+cli-input-validation **81/81** · registry-publish-contract-truth + package +
+cli-silent-flag-refusal + validate-registry + registry-contract-hub-truth **44/44** ·
+`data/` still `0700` with **no `packages/` ever created** · zero stray listeners ·
+verbatim P1..P4 · goals P1..P5 · live round trip green after cleanup.
+
+**STILL OWED:** the two BLOCKERS on `hub run --acp` itself — the `ui2api-site-<host>` vs bare
+host key mismatch, and `baseUrl = https://${host}` using the store key as the origin (measured
+`ERR_NAME_NOT_RESOLVED`). **Until those land, the `generate --acp` refusal still names a
+sequence that does not work, and the standing rule adopted in N+174 says a refusal may only
+point at a path with a live round-trip behind it.**

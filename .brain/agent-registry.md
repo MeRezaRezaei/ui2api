@@ -48,3 +48,29 @@ L2 agent ui2api-operate-xvfb-claim-fix | LEVEL L2 | rung EXECUTE | parent L0 | a
 - [2026-10-03T21:25:48+02:00] agent=cli-input-validation-test-l2 | LEVEL=L2 | rung=EXECUTE | parent=L0 | artifact=test/cli-input-validation.test.ts (mutation-proven pins for the 3 new GOAL 215 refusals in src/cli.ts: unknownFlagRefusal / numericFlagRefusal / needsCompanionRefusal) | action=registration (first action) | start=2026-10-03T21:25:48+02:00
 - [2026-10-03T21:44:18+02:00] agent=agmd-pool-rows-l2 | LEVEL=L2 | rung=EXECUTE | parent=L0 | artifact=AGENTS.md environment-knob table rows for UI2API_POOL_MIN + UI2API_POOL_MAX (documentation-only; no src/**, test/**, docs/**, skills/**, package.json changes; .brain/** excluded except this registry line) | action=registration (first action) | start=2026-10-03T21:44:18+02:00
 - [2026-10-03T21:44:43+02:00] agent=hub-run-acp-verify-l2 | LEVEL=L2 | rung=VERIFY | parent=L0 | artifact=PROOF that the generate--acp refusal redirect promise (`ui2api hub publish <host>` then `ui2api hub run <host> --acp`) actually works end to end: real JSON-RPC initialize(2025-03-26)+tools/list over HTTP, --port/--data-dir/--engine honored, browser posture | action=registration (first action) | start=2026-10-03T21:44:43+02:00 | CONSTRAINTS=report-only, no git add/commit/push, no src/**/test/**/docs/**/AGENTS.md/package.json edits, hub publish ONLY into a throwaway --data-dir under /tmp/codeg-acp/, never the real registry, every command timeout -k 5 bounded
+
+## 2026-10-03T21:58:11+02:00 — agent `open_code` (L2) — registered as FIRST ACTION
+- level: **L2** (owns exactly one artifact; must not re-plan, widen, or spawn further work unless told)
+- rung: **EXECUTE** (seven-stage ladder: verbatim → mission → goal → plan → EXECUTE)
+- parent: **L0** (orchestrator session)
+- assigned artifact: **`src/hub/runtime.ts` hub store-key resolution + ACP refusal sentence in `src/cli.ts`** — the store-key mismatch that makes `ui2api hub run <host> --acp` structurally unreachable
+- known defects being fixed: key-space mismatch (`ui2api-site-<host>` vs bare host), wrong origin (`https://<store key>` instead of the package manifest's url), false "this is the real path" promise in the `generate --acp` refusal
+- explicitly OUT OF SCOPE (other lanes own, report only): `hub publish` ignoring `--data-dir`; publish writing files before its truth gate; `server.listen` binding every interface in `src/agent/acp.ts`; `runServer` never closing the plugin context (browser leak); `initialize` hardcoded protocolVersion / HTTP 200 on errors / `id` always null; three stale "AMBIGUOUS on purpose" `--pool-min 0` comments
+- start time: 2026-10-03T21:58:11+02:00 · first-action (this line) timestamp: 2026-10-03T21:58:11+02:00
+- will NOT commit or push; will NOT edit `test/**`, `docs/**`, `AGENTS.md`, `package.json`, `scripts/**`, or any other `src/**` without reporting first
+
+---
+- agent id: **`ui2api-fix-hub-publish-gate`**
+- level: **L2** (owns exactly one artifact; must not re-plan, widen, or spawn further work unless told)
+- rung: **EXECUTE** (seven-stage ladder: verbatim → mission → goal → plan → EXECUTE)
+- parent: **L0** (orchestrator session)
+- assigned artifact: **`cmdHubPublish` in `src/cli.ts`** — (1) `--data-dir` containment (publish hardcodes its base, and on this box that base resolves to the repo's live `data/` credential vault) + (2) write-gate ordering (files land on disk BEFORE the HTTP PUT, so a FAILED publish still leaves `metadata.json` + `action-map.json` behind)
+- known defects being fixed: inert `--data-dir` on the publish path; publish writes to disk before its truth gate
+- explicitly OUT OF SCOPE (other lanes own, report only): `ui2api-site-<host>` vs bare-host key mismatch (`hub run` resolution) — the sibling lane; ACP origin bug; `0.0.0.0` bind; browser leak; `protocolVersion` negotiation; three stale "AMBIGUOUS on purpose" `--pool-min 0` comments
+- verification constraint: throwaway `--data-dir` under `/tmp/codeg-acp/` only — NEVER the repo's real `data/`, no real registry, no `/opt/ui2api`, no systemd
+- start time: 2026-10-03T21:59:33+02:00 · first-action (this line) timestamp: 2026-10-03T21:59:33+02:00
+- will NOT commit or push; will NOT edit `test/**`, `docs/**`, `AGENTS.md`, `package.json`, `scripts/**`; diff stays strictly inside `cmdHubPublish` — a sibling is editing a different region of `src/cli.ts` concurrently, and clobbering their hunk is the one unrecoverable mistake here
+- agent id: `open_code/acp-surface-L2` · LEVEL: **L2** (do EXACTLY the narrow thing asked; do NOT re-plan, do NOT widen, do NOT spawn) · rung: **EXECUTE** · parent: **L0**
+  - assigned artifact: **`src/agent/acp.ts`** — (1) non-loopback bind (binds every interface, exposing tool execution), (2) browser leak (`runServer` never closes `plugin.context`), (3) no `protocolVersion` negotiation (returns 2025-03-26 unconditionally), (4) loose request handling (no path/method check, errors as HTTP 200, `id` always null)
+  - constraints: throwaway state under `/tmp/codeg-acp/`; headed real Chrome under the existing `Xvfb :99` (headless is a forgery in this repo); every command `timeout -k 5`; servers started are killed; NEVER `/opt/ui2api`, a systemd unit, or the repo `data/`
+  - start time: 2026-10-03T21:59:58+02:00 · first-action (this line) timestamp: 2026-10-03T21:59:58+02:00
