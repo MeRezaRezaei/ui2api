@@ -2966,3 +2966,61 @@ fine.** Recorded because both halves of that are worth keeping.
     was reverted; another left 80 lines with a real bug and a missing test
     direction, and became the consent-wall commit once reviewed. **Identical
     death signatures, opposite outcomes — so the tree, not the status, decides.**
+
+## ROUND N+157 (2026-10-03) — production readiness row 5.2, verified through the shipped surface
+
+- [x] GOAL 202: row 5.2 (a live round-trip returns a real, DOM-read answer).
+  **VERIFIED LIVE.** (closed 2026-10-03)
+
+  **The previous verification drove a SCRIPT. This one went through the shipped
+  HTTP surface**, which is the thing an operator's consumer actually calls — and
+  that difference is the whole point of the row.
+
+  `POST /prompt` on `127.0.0.1:9797`:
+
+  > `ok: true` · `answer: "Duck.ai said\nGPT-5.6 Luna\n\nPONG-LIVE-52\n\n2nd opinion"` ·
+  > `reason: "stable"`
+
+  DOM-read, the prompt echoed back verbatim, and the stability rule reporting
+  `stable` rather than a timeout. **THE CONSUMER SURFACE, same pass:**
+
+  - `GET /v1/models` advertises exactly **2** models — `gemini`, `duckduckgo`. That
+    is GOAL 159's answerable-only gate working as designed: 22 chat profiles exist,
+    2 are advertised, and the 20 that would answer nothing are withheld.
+  - `POST /v1/chat/completions` with `stream:true` replays the finished page-read
+    answer as SSE deltas (`"Duck.ai "`, `"said\nGPT"`, `"-5.6 Lun"`, `"a\n\nPONG-"`,
+    `"V1"`) — honest streaming, not synthesis.
+
+  **Live configuration, measured:** `ui2api-api.service` active, `GET /health`
+  `ok:true` with 22 chatModels / 33 registryPackages / **71 vaultAccounts (68
+  usable)**; Chrome daemon live on CDP 9222 (15 procs, Chrome 152), headed on
+  `Xvfb :99`.
+
+- [ ] GOAL 203: gemini's stored snapshot is 11 days old AND the live Chrome shows a
+  Google sign-in wall — so `gemini` is advertised while being unanswerable.
+
+  - **MEASURED, and it contradicts what the registry advertises.** `scripts/live-verify-js-exec.ts`
+    against gemini discovered **18 roots, every one of them `gbar_*` or a builtin**
+    (`Intl`, `Atomics`, `Reflect`, `CSS`, `Temporal`, `WebAssembly`, `chrome`) and
+    **zero application roots**, with `networkHits: []` on all 12 candidate probes.
+    That is Google's generic BAR shell — **the signed-out page**, not a session.
+  - **AND the snapshot it used is stale:** `<capturedAt=2026-09-22T12:46:12.526Z>`,
+    read from the flat legacy path `/home/me/.../data/sessions/gemini.google.com/`
+    — **not** from the account vault at `/home/ui2api/ui2api-data/sessions/`, which
+    is where `accounts.json` and the per-account `proof@example.com` /
+    `your-chrome` snapshots actually live. **The daemon (68 usable accounts) and
+    this script (1 legacy snapshot) are reading two different vaults.**
+  - **WHY IT MATTERS FOR PRODUCTION:** `/v1/models` advertises `gemini`, and GOAL
+    159's whole contract is that an advertised model CAN answer. duckduckgo answers
+    in 9.2s; gemini currently presents a sign-in wall. **Either the advertisement is
+    wrong, or the answerable record is stale — and this repo's own doctrine says a
+    challenge on a real account is unrecoverable, so this must not be discovered by
+    a consumer.** The fix is a re-capture plus a re-record, NOT a code change that
+    makes the gate lie.
+  - **THE SECOND HALF IS A REAL DEFECT INDEPENDENT OF GEMINI:** a script that
+    resolves sessions from a DIFFERENT root than the daemon will keep reporting a
+    stale or wrong session no matter how many times it is re-run. **Establish the
+    single data-dir owner and make every consumer derive from it** — which is the
+    same one-owner-per-fact shape as GOAL 177 (profile path) and GOAL 189 (uid
+    comparison), and the reason this class keeps recurring: this repo now has three
+    recorded instances of it.
