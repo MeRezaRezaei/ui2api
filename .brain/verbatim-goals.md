@@ -4014,3 +4014,68 @@ refusal added here needs the same treatment as `--acp`: a named message naming t
 path, an exit code that is not 0, and **nothing written**. And the new refusals must not
 break the 40-flag table's LIVE 40/40 — a refusal that fires on a flag which genuinely works
 is worse than the silent no-op it replaced.
+
+## ROUND N+171 (2026-10-03) — GOAL 215 BUILT: the CLI now refuses what it used to silently ignore
+
+The policy from N+170, implemented. **THREE agents died on this slice** — the first wrote
+nothing, the second left ~290 lines of correct-but-**unwired** helpers, the third wired them
+and died before reporting. The work is verified here **by hand**, because a dead agent's
+report is not evidence.
+
+- [x] **THE GAP, MEASURED BEFORE AND AFTER.** Before: `ui2api prompt "hi" --site
+  duckduckgo --bogus` **silently ignored `--bogus` and ran a real 45-second browser call** —
+  and my first probe *missed it*, because `--bogus` with no `--site` exits 1 for an
+  unrelated reason. **A gap can hide behind an unrelated failure that looks like a
+  refusal.** After: exits 1 in **2.7s**, no browser, no network, naming the flag and
+  pointing at `--help`.
+- [x] **Malformed numerics refuse**: `--pool-max abc` printed `auto`, started the daemon and
+  never errored. Now names the flag, the received value, and the accepted form.
+- [x] **A flag meaningful only with another refuses**: `--xhost-all` without `--assist`
+  opened a browser and reported a capture, so the operator believed relax-mode applied. Now
+  refuses by name and names the flag it needs.
+- [x] **Inert-but-well-formed stays legal** — `--port` on `prompt --sites` still accepted.
+  That is the line between a gate and a nuisance, and it is the direction that matters.
+
+**THE SEAMS ARE DERIVED, WHICH IS WHY THEY WILL NOT ROT.** `KNOWN_FLAGS` is
+`knownFlagsFrom(parseFlags.toString())` and `NUMERIC_FLAGS` is `numericFlagsFrom(...)` —
+**both built from the parser's own source**, so a flag added to `parseFlags` is known
+automatically and the count in the message (`41` = 40 parsed + `--skill` + `--help`) cannot
+drift. I checked that number myself and expected to find a hardcoded literal that would rot;
+there is none. **Checking a suspicion and being wrong is worth recording too** — I had
+already written "the number will drift" before reading line 347.
+
+**THE CRUX WAS HANDLED RIGHT, AND IT IS THE PART THAT EASILY BREAKS WORKING COMMANDS.**
+`flagTokens` skips the token after `VALUE_TAKING_FLAGS.has(tok)`, so **a flag's value that
+looks like a flag stays legal input**, and it `continue`s on anything not starting with
+`--`, so **positionals are never flags**. Verified live: `prompt "hi" --site --weird`
+resolves `--weird` as the SITE value (`unknown AI site "--weird"`) rather than rejecting it
+as an unknown flag. A naive check would have destroyed that.
+
+**`--pool-min 0` STILL MEANS "unset" — DELIBERATELY.** The refusals fire on **non-numeric**
+input only; `0` reaches the listener exactly as before. **The `0` question stays AMBIGUOUS**
+(N+170) and a comment says so, or the next reader will "fix" it and change documented pacing
+semantics on their own authority.
+
+**A REFUSAL THAT LOOKED LIKE A REGRESSION WAS NOT ONE.** `profile list` refused — and
+`git stash` proved it refuses **identically at HEAD**: `usage: ui2api profile list <host>`.
+Pre-existing, untouched. **The instinct to prove a suspected regression against HEAD is
+worth more than the fix**, because the alternative is "fixing" working behavior.
+
+**THREE DEATHS, AND WHAT EACH COST.** The lesson is not "subagents are unreliable" — it is
+that **the write discipline was the variable that changed outcomes.** The lane told to write
+a minimal compiling file early and grow it in passes produced 290 clean lines before it
+died; the lanes told to "build the gate" produced nothing. **A partial-but-green artefact on
+disk beats a complete design in your head**, because the first is salvageable and the second
+is a rerun.
+
+**MEASURED AT FAN-IN (mine, by hand, because the implementing lane died):** tsc clean on both
+trees · cli-silent-flag-refusal 15/15 · cli-argv 19/19 · cli-claims 6/6 ·
+cli-command-coverage 4/4 · vault-tighten-pass 6/6 · smoke 14/14 · skills-truth 18/18 ·
+knob-effect-truth 26/26 · verbatim P1..P4 · all three refusals exit 1 with actionable
+messages · numeric `0` unaffected · flag-shaped value unaffected · pre-existing refusals
+(`generate --acp`, `generate --skill`, `vault tighten --apply --dry-run`) unchanged.
+
+**STILL OWED:** the pins. These three refusals have hand-verified behavior but **no
+mutation-proven test** — the next lane writes them against the exported seams, exactly as
+`cli-silent-flag-refusal.test.ts` does for the earlier three. **A refusal nobody proved can
+fire is one refactor away from being decorative.**
