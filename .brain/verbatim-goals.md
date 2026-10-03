@@ -3011,29 +3011,45 @@ fine.** Recorded because both halves of that are worth keeping.
   > carrying the same page-read answer
   > `GET /v1/models` -> `["gemini","duckduckgo"]` — **both now verified answering**
 
-  **THE CAUSE IS GOAL 206, AND IT IS WORSE THAN I WROTE THERE.** My evidence came
-  from `scripts/live-verify-js-exec.ts`, which resolves sessions from the **flat
-  legacy path** (`capturedAt=2026-09-22`) rather than the 68-account vault the
-  daemon uses — and that script **INJECTS** the snapshot it resolved. So the
-  harness did not merely *report* a signed-out page; **it very likely CAUSED one,
-  by injecting a stale flat snapshot over a working session.**
+  **MY SECOND EXPLANATION WAS ALSO WRONG, and I am recording that rather than
+  inventing a third confident one.** I claimed the harness "reads a different
+  vault" and "injects a stale flat snapshot". Measured:
 
-  **I wrote in GOAL 206 that "a verification harness that reads a different store
-  than the product is worse than no harness: it produces confident verdicts about
-  a system nobody is running." That was under-stated. It also lets the harness
-  BREAK the system it is measuring** — and the proof is that the operator's own
-  browser, which I never touched, was fine the whole time.
+  - there is **ONE** authoritative root: the daemon's `/health` reports
+    `root: /home/me/Documents/projects/ui2api/data/sessions`, **71 accounts, 68
+    usable**. My "two vaults" claim came from **misreading a truncated string**.
+    `/home/ui2api/ui2api-data/sessions` is a stray from 2026-09-16, not a second
+    owner.
+  - there is **no flat legacy snapshot** at the host level (`.session/` does not
+    exist). The vault is cleanly per-account: `merezarezaei@gmail.com/` and
+    `osbulk/`, each with `state.json`.
+  - the script resolved the CORRECT root and the CORRECT account (`account=osbulk`).
+  - **both accounts' snapshots are 2-cookie stubs** (`osbulk` 2026-09-22,
+    `merezarezaei@gmail.com` 2026-09-27), and Google auth is browser-bound, so
+    **2 cookies cannot carry a Google session at all.**
 
-  **WHAT THIS COSTS IN TRUST, stated plainly:** I asserted an unanswerable model
-  from a measurement taken through a tool I had already recorded as reading the
-  wrong store, and I did not reconcile the two. **Having recorded the defect, I
-  then used the defective tool as evidence** — which is worse than not having
-  found it. The operator's own check beat mine.
+  **SO WHAT IS ACTUALLY TRUE, and it is less dramatic than I claimed:**
+  gemini answers (measured twice, two surfaces). The harness reported failure.
+  **Whether the harness mis-reported because its probe is obsolete, or because it
+  disturbed the live session, is NOT ESTABLISHED — and I have already been wrong
+  twice in a row here, so I am not writing a third story I cannot support.**
 
-  **THE LESSON, which is the only thing worth keeping:** when a harness and the
-  product disagree, **the product wins and the harness is the bug** — and a
-  disagreement about *session state* specifically must be resolved by asking the
-  product, never by believing the injector.
+  **What IS established and is the real hazard:** the live Chrome carries a REAL
+  browser-bound Google session, and the daemon attaches to it — so gemini works
+  *because the dedicated Chrome is logged in*, not because of anything in the
+  vault. **A snapshot injector that REPLACES rather than merges would therefore
+  destroy a working session with a 2-cookie stub.** Whether
+  `scripts/live-verify-js-exec.ts` replaces or merges is **UNVERIFIED and is the
+  thing to check** — and it is checkable, read-only, without touching a session.
+
+  **THE TRANSFERABLE FAILURE, which is what this round is actually worth:** twice
+  in one round I asserted a MECHANISM from a truncated read and an unreliable
+  tool, and stated both with confidence. The first cost a false production
+  blocker; the second would have replaced it with a false root-cause. **The user's
+  own check was better evidence than my instrumentation.** So: when the harness
+  and the product disagree, **the product wins, the harness is the bug, and "why"
+  must be established by reading code — never inferred from the same instrument
+  that produced the bad reading.**
 
 - [ ] GOAL 203: gemini's stored snapshot is 11 days old AND the live Chrome shows a
   Google sign-in wall — so `gemini` is advertised while being unanswerable.
@@ -3117,27 +3133,34 @@ fine.** Recorded because both halves of that are worth keeping.
        14-day `SESSION_STALE_DAYS` threshold. Age is not expiry, but a challenge on
        a real account is unrecoverable, and re-capture needs the operator's login.
 
-- [ ] GOAL 206: the two data-dir owners, now measured from both sides.
+- [x] GOAL 206: the injector merges — the hazard does not exist. (closed
+  2026-10-03, answer read from source)
 
-  - **MEASURED, and it is worse than "one script reads a legacy path":** the
-    daemon reports **71 vaultAccounts / 68 usable** from
-    `/home/ui2api/ui2api-data/sessions`, while `data/` is `drwx------ ui2api:ui2api`
-    and unreadable from the `me` user — and the live-verify script resolved gemini
-    to the **flat legacy** `/home/me/.../data/sessions/gemini.google.com/`.
-  - **So a script run as one user and a daemon run as another read DIFFERENT
-    vaults**, which is why the script reported a stale 2026-09-22 snapshot while
-    the daemon held 68 usable accounts. **A verification harness that reads a
-    different store than the product is worse than no harness: it produces
-    confident verdicts about a system nobody is running — AND, because it INJECTS
-    what it read, it can break the very system it is measuring.**
-    **THAT SECOND HALF IS NOW MEASURED RATHER THAN PREDICTED.** This exact harness
-    reported `gemini` signed-out, and the operator's own untouched browser was
-    logged in and answering — see GOAL 203's refutation. **So the severity of this
-    goal rose after it was written, on the strength of a false conclusion it
-    produced.**
-  - **THE FIX IS THE THIRD INSTANCE OF ONE SHAPE** — after GOAL 177 (profile path)
-    and GOAL 189 (uid comparison): **one owner, everything derives.** `UI2API_DATA_DIR`
-    is read at 30 sites, and the session root must resolve through the single owner
-    in `resolveDataDir()` so a caller cannot silently get a different vault than
-    the daemon. Establish which root is authoritative FIRST — that is a fact about
-    the deployment, not a code question, and it is the operator's to state.
+  **ASKED AND ANSWERED BY READING THE CODE, not by inferring it from the
+  instrument that produced the bad reading:**
+
+  > `src/runtime/session-store.ts:606` — `await context.addCookies(cookies)`
+  > `grep -c clearCookies src/runtime/session-store.ts` -> **0**
+
+  **The injector ADDS and never clears the jar.** Playwright's `addCookies`
+  replaces a cookie only where **name and domain match** and adds the rest, so a
+  2-cookie stub **cannot wipe a live session** — the hazard I hypothesised does
+  not hold. **This is the whole reason the goal was worth asking as a read-only
+  question:** it was a real safety concern, it was cheap to settle, and it turned
+  out fine.
+
+  **What IS true, and is the finding worth keeping:** gemini answers **because the
+  dedicated Chrome carries a real browser-bound Google session that the daemon
+  ATTACHES to** — not because of anything in the vault, whose gemini snapshots are
+  **2-cookie stubs** (`osbulk` 2026-09-22, `merezarezaei@gmail.com` 2026-09-27)
+  that could not authenticate anything on their own. So the answerable record for
+  gemini is **carried by the browser, not the vault**, and that is a property
+  worth stating plainly rather than leaving implied.
+
+  **AND THE PREMISE WAS WRONG TWICE BEFORE IT WAS RIGHT.** "Two vaults" came from
+  **misreading a truncated string**; "injects a stale flat snapshot" came from the
+  same unreliable harness. There is **ONE** authoritative root
+  (`/home/me/Documents/projects/ui2api/data/sessions`, 71 accounts / 68 usable),
+  no flat legacy snapshot, and `/home/ui2api/ui2api-data/sessions` is a stray from
+  2026-09-16 rather than a second owner.
+
