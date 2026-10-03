@@ -3164,3 +3164,50 @@ fine.** Recorded because both halves of that are worth keeping.
   no flat legacy snapshot, and `/home/ui2api/ui2api-data/sessions` is a stray from
   2026-09-16 rather than a second owner.
 
+
+## ROUND N+159 (2026-10-03) — v1: the operator acknowledged, and both open items closed first
+
+- [x] GOAL 205: the operator acknowledgement. (closed 2026-10-03)
+
+  **`operator_ack: yes`.** Flipped by me only after the operator said so in words,
+  and **only after closing the two items I had put in front of them** — because an
+  acknowledgement given around known-unknowns is not an acknowledgement.
+
+  - **The vault-permission census is now MEASURED, not skipped.** It had only ever
+    reported *"0 vault files censused — this is NOT evidence the vault is clean"*
+    because `data/` is `drwx------ ui2api:ui2api` and the runs came from the `me`
+    account. Run as the user that can actually read it: **6 tests / 6 pass / 0 fail
+    against the real tree — 0 of 720 vault files world-readable (0644), and 215 of
+    215 vault directories at 0700.** So no account slug or snapshot size is exposed
+    to a local user, and the census proves it is read-only by asserting the tree is
+    byte-identical before and after.
+  - **`gemini` needed no fix at all** — the claim that it was dead was false, and
+    refuted at GOAL 203. Both advertised models answer.
+
+  **THE STANDING CAVEAT IS RECORDED IN THE DOCUMENT RATHER THAN LEFT IMPLICIT:**
+  gemini answers **because the dedicated Chrome carries a real browser-bound Google
+  session that the daemon attaches to**, not because of the vault — whose gemini
+  snapshots are 2-cookie stubs that could not authenticate alone. **If that Chrome
+  is re-imaged or its profile is lost, gemini stops answering and the vault cannot
+  restore it.** The fix is a re-capture through the real login, never a code change.
+
+- [ ] GOAL 207: version 1.0.0 is a SOURCE version, not a published one — and the
+  two must not be conflated.
+
+  - **MEASURED, and the distinction is load-bearing:** `package.json` is now
+    **`1.0.0`**, while `registry.npmjs.org/ui2api/latest` is still **`0.2.0`**.
+  - **SO THE THREE DOC CLAIMS ARE CORRECT AND MUST NOT BE EDITED.** `README.md:96`,
+    `docs/ONBOARDING.md:445` and `docs/VISION.md:195` each say *"Published on npm —
+    `ui2api@0.2.0` is live"*, and that is **still true**. Rewriting them to 1.0.0
+    before a publish would be **asserting a distribution that does not exist** —
+    the same class as every other fabricated-readiness claim this repo has caught:
+    the number is derivable from `package.json`, but *the thing being claimed is
+    npm*, and npm has its own state that a local edit cannot change.
+  - **THIS REPO'S RELEASE PATH IS NOT npm.** `github_release` is gated on the
+    GitLab tag `ui2api`, builds a tarball via `scripts/ci/package-release.sh`, and
+    publishes a GitHub release tagged **`build-<short-sha>`** — a per-SHA,
+    deliberately immutable artifact (`publish-github-release.sh` refuses to move an
+    existing tag rather than treat it as an error).
+  - **THEREFORE: publishing 1.0.0 to npm is a SEPARATE, EXPLICIT decision** — it is
+    a public, effectively permanent write to a registry the operator owns, and it is
+    not what the tag does. It is not dispatched on inference.

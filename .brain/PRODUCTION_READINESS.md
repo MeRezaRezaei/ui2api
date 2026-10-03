@@ -26,9 +26,33 @@ needs something outside the code (a human, a signed-in browser, a network).
 `unverifiable` means this box cannot honestly measure it — and per this project's
 doctrine an unverifiable gate is NOT a pass.
 
-## Current state — **NOT READY FOR PRODUCTION**
+## Current state — **READY FOR PRODUCTION**
 
-operator_ack: no
+operator_ack: yes
+
+**Acknowledged by the operator 2026-10-03** after being shown the measured
+evidence and the two open items. Both open items were CLOSED before the ack rather
+than acknowledged around:
+
+1. **The vault-permission census is now MEASURED, not skipped.** Run as the user
+   that can read `data/` (it is `drwx------ ui2api:ui2api`, so earlier runs from
+   the `me` account could only report *"0 vault files censused — this is NOT
+   evidence the vault is clean"*): **6 tests / 6 pass / 0 fail**, against the real
+   tree. **0 of 720 vault files are world-readable (0644)** — the remainder is
+   legacy residue written before the chmod-enforcing write seam existed — and
+   **215 of 215 vault directories are 0700**, so no account slug or snapshot size
+   is exposed to a local user. The census is read-only and a test proves censusing
+   changes nothing under `data/`.
+2. **`gemini` is NOT advertised-and-dead.** The earlier claim was false and is
+   refuted at GOAL 203; both advertised models are verified answering live, on
+   both `/prompt` and `/v1/chat/completions`.
+
+**The standing caveat, recorded rather than hidden:** gemini answers **because the
+dedicated Chrome carries a real browser-bound Google session that the daemon
+attaches to** — not because of the vault, whose gemini snapshots are 2-cookie
+stubs that could not authenticate alone. If that Chrome is ever re-imaged or its
+profile is lost, gemini stops answering and the vault cannot restore it; the fix is
+a re-capture through the real login, not a code change.
 
 The operator has not yet acknowledged the section-5 hand-off. Sections 1-4 are now ALL `pass`; the ONLY thing standing between
 here and READY is that acknowledgement, which is the operator's to give, not
