@@ -3024,3 +3024,72 @@ fine.** Recorded because both halves of that are worth keeping.
     same one-owner-per-fact shape as GOAL 177 (profile path) and GOAL 189 (uid
     comparison), and the reason this class keeps recurring: this repo now has three
     recorded instances of it.
+
+## ROUND N+158 (2026-10-03) — an independent review, and what it caught that I had not
+
+- [x] GOAL 204: criterion 5.1's proof was 205 commits stale. (closed 2026-10-03)
+
+  **An independent review agent found the one thing I had not checked: my own
+  readiness row was citing evidence from before the fixes it certifies.** Row 5.1
+  proved "the FULL suite is green" with **pipeline 238 on `e834cbf` (2026-09-27)**,
+  while HEAD was 205 commits later — a range containing the `chromium_headless_shell`
+  disclosure fix, the `WIGOLO_*` redaction fix, **and the commit that found an
+  invalid CI key stopping every job from forming.**
+
+  **A readiness row whose proof predates the fixes it certifies is not evidence,
+  it is decoration.** Replaced with what CI actually measured on the current head:
+  **pipeline 1337, job 5482, on `e54b96b` — `tests 2210 / suites 153 / pass 2188
+  / fail 0 / skipped 22`, plus `INTEGRATION OK`**, test tree compiled at last, all
+  six jobs green. The historical text is preserved in the row rather than deleted.
+
+  **THE ORDERING MATTERS AND IS THE LESSON:** I verified CI was green at HEAD
+  several times in this session — 1320, 1329, 1333, 1336, 1337 — and still left a
+  readiness document asserting the suite was green **on the strength of a
+  September run**. Verifying is not the same as recording, and a document that
+  reads as authoritative while quoting stale proof is worse than an absent
+  document, because it is believed without being re-read.
+
+- [ ] GOAL 205: the gate that reports NOT READY is blocked on a line only the
+  operator can change — and that is correct, so it is recorded rather than fixed.
+
+  - **MEASURED:** sections 1-4 are ALL `pass`, re-derived live (security 78 pass /
+    0 fail, honesty+truth 218 pass / 0 fail, `production-readiness-gate` 12/12,
+    `tsc --noEmit` clean, `typecheck` clean, `check:verbatim` P1..P5 OK,
+    `INTEGRATION OK`). The document nonetheless reads **NOT READY FOR PRODUCTION**,
+    because `operator_ack: no` at line 31 is the section-5 hand-off acknowledgement.
+  - **THE GATE IS DELIBERATELY BUILT SO AN AGENT CANNOT FLIP IT.** That is the
+    single most important property of this row, and the reason this goal is a
+    record rather than a task: **an agent that can mark the product production-ready
+    has no business marking anything production-ready.** I am not flipping it, and
+    no lane should be dispatched to.
+  - **WHAT THE OPERATOR SHOULD KNOW BEFORE FLIPPING IT**, all measured:
+    1. **`gemini` is advertised and cannot answer** (GOAL 203) — `/v1/models`
+       exposes it while its stored sources replay signed-out, so a consumer can be
+       handed a model that returns nothing. duckduckgo answers in 9.2s.
+    2. **§6's vault-permission question is UNMEASURED from this user.** The census
+       printed *"no data/ tree on this checkout — 0 vault files censused. This is
+       NOT evidence the vault is clean."* Honest sensor, honest gap: `data/` is
+       `drwx------ ui2api:ui2api` (0700, correct posture) but cannot be read from
+       the `me` user, so the 0600-on-write claim is unconfirmed here.
+    3. **The session snapshot is 11 days old** (`capturedAt=2026-09-22`), against a
+       14-day `SESSION_STALE_DAYS` threshold. Age is not expiry, but a challenge on
+       a real account is unrecoverable, and re-capture needs the operator's login.
+
+- [ ] GOAL 206: the two data-dir owners, now measured from both sides.
+
+  - **MEASURED, and it is worse than "one script reads a legacy path":** the
+    daemon reports **71 vaultAccounts / 68 usable** from
+    `/home/ui2api/ui2api-data/sessions`, while `data/` is `drwx------ ui2api:ui2api`
+    and unreadable from the `me` user — and the live-verify script resolved gemini
+    to the **flat legacy** `/home/me/.../data/sessions/gemini.google.com/`.
+  - **So a script run as one user and a daemon run as another read DIFFERENT
+    vaults**, which is why the script reported a stale 2026-09-22 snapshot while
+    the daemon held 68 usable accounts. **A verification harness that reads a
+    different store than the product is worse than no harness: it produces
+    confident verdicts about a system nobody is running.**
+  - **THE FIX IS THE THIRD INSTANCE OF ONE SHAPE** — after GOAL 177 (profile path)
+    and GOAL 189 (uid comparison): **one owner, everything derives.** `UI2API_DATA_DIR`
+    is read at 30 sites, and the session root must resolve through the single owner
+    in `resolveDataDir()` so a caller cannot silently get a different vault than
+    the daemon. Establish which root is authoritative FIRST — that is a fact about
+    the deployment, not a code question, and it is the operator's to state.
