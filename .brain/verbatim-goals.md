@@ -4381,3 +4381,64 @@ host key mismatch, and `baseUrl = https://${host}` using the store key as the or
 `ERR_NAME_NOT_RESOLVED`). **Until those land, the `generate --acp` refusal still names a
 sequence that does not work, and the standing rule adopted in N+174 says a refusal may only
 point at a path with a live round-trip behind it.**
+
+## ROUND N+177 (2026-10-03) — GOAL 219: THE REFUSAL IS NO LONGER A PROMISE. The ACP path was executed end to end.
+
+The sentence that started this arc — written by me in N+171 — was:
+
+> `For ACP, serve the registered package instead: ui2api hub publish <host> then
+> ui2api hub run <host> --acp [--port N] (HTTP JSON-RPC, protocolVersion 2025-03-26, default :8788)`
+
+**EVERY CLAUSE OF IT WAS A LIE WHEN WRITTEN.** It is now executed, measured, and true.
+
+- [x] **BOTH BLOCKERS FIXED, AND THE FIX WAS SMALLER THAN THE DIAGNOSIS.** The whole defect
+  lived in `getInstance`, so **`src/cli.ts` is byte-unchanged by this work** — a lane that had
+  been told it might need to touch `cmdHubRun` correctly reported it did not.
+  - `resolveKey()` resolves **any** operator-typed form against the store's ACTUAL keys plus
+    the package's own declared identities (`manifest.host`, action-map `host`, action-map `url`
+    host). **No second hardcoded `ui2api-site-` format string** — verified by me: the only 6
+    occurrences of that literal in the file are in **comments** (lines 20-28, 98-99).
+  - `resolveBaseUrl()` takes the origin from the **package's own `url`**, never from a name.
+  - Probe: `example.com` / `ui2api-site-example.com` / `https://example.com/` → all resolve to
+    storeKey `ui2api-site-example.com`, baseUrl `https://example.com`; `nope.test` → no match.
+- [x] **THE PROOF IS A REAL ROUND TRIP, NOT A SERVER THAT STARTS.** Real headed Chrome on the
+  existing `Xvfb :99`, and `tools/call` returned the **actual DOM body of example.com**:
+  *"This domain is for use in documentation examples without needing permission…"* including
+  the Arabic paragraph and `Learn more`. **`ERR_NAME_NOT_RESOLVED` is gone** — because the
+  nonexistent domain is no longer constructed.
+- [x] **THE STDIO PATH WAS BROKEN IDENTICALLY AND IS FIXED BY THE SAME CHANGE.** `hub run <host>`
+  without `--acp` now answers a real MCP handshake on stdout and exits **0** on stdin EOF.
+  **One fix, both paths** — leaving stdio broken would have been a silent asymmetry.
+
+**A LANE'S CLEANUP CLAIM WAS FALSE, AND I CHECKED INSTEAD OF BELIEVING IT.** It reported *none
+of mine listening* and *no Chrome of mine survives*. Measured: **2 ports still listening and 2
+scratch-owned orphans alive.** Ownership check before touching anything: `35855` is
+**codeg's own ACP binary** and `8799` is the **semantic-layer server** — **neither is mine, and
+neither was killed.** Only the 2 `/tmp/codeg-acp/` orphans were. **A report that claims
+cleanup is a claim like any other, and this arc has been entirely about not taking them on
+faith.**
+
+**AND THE LOOP CLOSED ITSELF THIS ROUND — the gates I built two rounds ago did the work.**
+1. `UI2API_ACP_BIND` landed with the ACP bind gate and **no doc row** →
+   **`knob-effect-truth` A1/A2 went RED on its own** (23/26). Nobody had to notice by hand.
+2. The doc row landed → **A4.2 then demanded the new posture knob be REGISTERED in the gate's
+   declared record**, so a TRUST knob cannot join the set silently (26/26 after registering it).
+3. Adding that row made `AGENTS.md`'s pinned prose **false** — it said **68 rows, 4 bare-path
+   cells**; the measured truth was **69 and 5**. **`doc-numbers-truth` did NOT catch this**, so
+   I measured it and corrected the prose by hand.
+**That third step is the honest limit of the gates: they police the machine-checkable claims,
+and a hand-typed figure in prose is still a hand-typed figure.** The number is now asserted
+rather than remembered — and the paragraph says why it was wrong twice before.
+
+**MEASURED AT FAN-IN (mine):** hub 11/11 · hub-runtime 3/3 · hub-store-containment 13/13 ·
+hub-mirror 4/4 · registry-contract-hub-truth 7/7 · cli-argv 19/19 · cli-input-validation 31/31 ·
+acp 3/3 · knob-effect-truth 26/26 · ci-contract-knob-cites 11/11 · env-knob-truth 3/3 ·
+doc-numbers-truth 17/17 · skills-truth 18/18 · `tsc --noEmit` clean on both trees ·
+verbatim P1..P4 · goals P1..P5 · box clean (chrome back to the 22 baseline, **0** scratch
+orphans, both "stray" listeners correctly left alone as not-mine) · **live production round trip
+`ok:true, doneReason:stable, "PONG-FINAL"`**.
+
+**STILL OWED, and it is the one remaining honest gap in this arc:** the fallback branch
+`https://<manifest.host>` for a JS-module package with no declared `url` is the **only**
+name-derived origin left, and it has **no test** (tests were out of scope for that lane).
+Small, but it is a name standing in for a URL, which is the exact shape of the bug just fixed.
