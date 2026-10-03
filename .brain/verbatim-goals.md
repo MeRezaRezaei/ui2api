@@ -3272,3 +3272,68 @@ fine.** Recorded because both halves of that are worth keeping.
     rhythm and automatic deploys may be deliberate — so the question is not
     "should it be gated" but **"who is allowed to replace production by pushing,
     and is that written down anywhere?"**
+
+## ROUND N+161 (2026-10-03) — the deploy gate is now the operator's, and PROVEN
+
+- [x] GOAL 208: production is a decision, not a side effect of pushing. (closed
+  2026-10-03, `d79a8e8`)
+
+  **THE OPERATOR ASKED WHETHER IT WAS ALREADY THEIRS. MEASURED, IT WAS NOT.**
+
+  | checked | found |
+  | --- | --- |
+  | `deploy.environment` | **ABSENT** |
+  | `protected_environments` (API) | **`[]`** — nothing protected, so no approval gate |
+  | `when: manual` anywhere in config | **0 occurrences** |
+  | `deploy.when` | unset ⇒ runs automatically |
+
+  So a push to main ran `rsync -a --delete` over `/opt/ui2api` and restarted
+  `ui2api-api.service` — the live daemon every consumer on this box talks to — as a
+  pure **side effect of pushing**. `needs: ["verify"]` made a green suite a
+  *necessary condition* for deploying. It was never a *decision* to deploy.
+
+  **TWO INDEPENDENT GATES, because one can be edited away in a commit and the other
+  cannot:**
+
+  1. **`when: manual` + explicit `allow_failure: false`** in `.gitlab-ci.yml`. The
+     explicitness is the point: under the default `true`, an unrun manual job lets
+     the pipeline finish **green with the deploy silently skipped** — the "looks
+     green while publishing nothing" failure this pipeline already carries a comment
+     about. `false` makes the pipeline sit in `blocked`/`manual` and **wait**, so the
+     decision is *visible* rather than *absent*.
+  2. **A PROTECTED `production` ENVIRONMENT in project settings**, deploy access
+     granted to **user id 2 (MeRezaRezaei) only**. It lives in GitLab, not the repo,
+     so it survives a commit that edits the YAML — which matters because **this same
+     session proved a config edit can invalidate a gate silently** (`yaml_errors:
+     None` while every job quietly stopped forming).
+
+  **PROVEN BY OBSERVATION, NOT BY CONFIGURATION.** Pipeline 1353 on `d79a8e8`:
+  `build` **success**, `verify` **success**, `github_release` **success**,
+  `agent_reap` **success**, `deploy` **manual** — and `/opt/ui2api` still at
+  `999632eb`. **A fully green pipeline did not deploy.** `999632e` shipped only
+  because it was pushed before the gate existed; `d79a8e8` is green and waiting.
+  That is the whole difference between the two commits, and it is the proof.
+
+- [ ] GOAL 209: the registry-claim gate is TOCTOU-shaped — it guards a published
+  fact with a 20s network timeout, and it has already failed on timing alone.
+
+  - **MEASURED on pipeline 1350:** the four `registry-doc-truth` LIVE tests (opt-in
+    behind `UI2API_REGISTRY_LIVE=1`) failed with `[TimeoutError]` — runner egress
+    could not reach `raw.githubusercontent.com` inside 20s. The same URL answers
+    **HTTP 200 in 0.25s** from the dev box, and the suite was **green on retry**.
+    So the failure was **timing, not a doc mismatch**.
+  - **WHY IT IS A TOCTOU AND NOT JUST A FLAKE:** the gate's subject is *what the
+    registry serves right now*, and it samples that with one short-lived request
+    whose result depends on the runner's network at that instant. **A TOCTOU on a
+    published-fact claim is a gate that can be red for the wrong reason** — and a
+    gate that cries wolf about a publication claim is the exact shape of the failure
+    this repo keeps refusing to ship (GOAL 184's two declines, ADR-002/003).
+  - **THE DECISION IS NOT MINE TO MAKE UNILESS YOU MAKE IT**, and the options have
+    real trade-offs: (a) leave it opt-in and accept occasional red on timing;
+    (b) raise the timeout and retry **inside** the gate, so a slow network is
+    distinguished from a changed registry; (c) pin the expectation to a recorded
+    `measured <date>` so the gate checks *doc-vs-recorded-fact* and a separate,
+    explicitly-invoked job checks *recorded-fact-vs-live*. **(c) is the honest
+    shape** — it separates "the docs are wrong" from "the registry moved", which are
+    different failures with different fixes — but it is a design change to a
+    published-fact gate, so it waits for you.
