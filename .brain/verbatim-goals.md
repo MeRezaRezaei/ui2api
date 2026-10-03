@@ -3734,3 +3734,65 @@ inert unit knobs remain unparameterized — same category. (c) `ui2api hub publi
 `hub run --acp` is the ACP path but has **not** been live-verified end to end here; the
 refusal cites it as the documented route, which is a doc-truth claim, not a round-trip
 proof.
+
+## ROUND N+167 (2026-10-03) — GOAL 213: the PARALLEL CLASS of `--dry-run`, hunted where it is most likely
+
+**GOAL 212 found a flag parsed and read nowhere. That class has a twin, and the twin is
+more dangerous, because nobody thinks to look for it:**
+
+> A knob or flag that is READ — genuinely read, cited correctly, documented — and whose
+> read value **does not change the behavior it is documented to change.**
+
+The `--dry-run` defect was caught because someone asked "is this flag read?" Nothing in
+the repo asked the harder question: **"if it IS read, does reading it DO anything?"** That
+is precisely the shape of the three inert systemd knobs from GOAL 211 (`UI2API_XVFB_DISPLAY`,
+`UI2API_DAEMON_PORT`, `UI2API_PROMPTD_PORT` — all read, all documented, all inert, all
+believed working). GOAL 211 fixed those three **by hand**. Nothing prevents the next three.
+
+**THE SWEEP — every documented `UI2API_*` knob, checked for whether its read has EFFECT.**
+The cheap discriminator, measured across `src/` and `scripts/`:
+
+| signal | reading |
+|---|---|
+| occurrences ≈ files | read in one place — cannot distinguish a live read from a consumed-and-ignored one |
+| a name CONSTANT (`export const X_ENV = "UI2API_Y"`) read back as `process.env[X_ENV]` | worse — the declaration is the only place the literal appears, so a grep for the literal finds only the declaration and **the read site is invisible to a literal grep** |
+| zero reads | already caught (GOAL 212) |
+| occurrence **inside a message/`say`** | the GOAL 211 shape — read, then printed, never applied |
+
+**WHY A GATE CANNOT SIMPLY COUNT OCCURRENCES.** A count proves a string appears, which is
+not the question. The question is whether a **behavioral** consequence exists downstream.
+Two knobs can both be read 3 times, one wiring a real effect and one feeding a `say`. Only
+a per-knob judgment separates them, and a judgment written once and left in prose goes
+stale exactly like the skills did — **the same lesson the `skills/` gate exists to enforce,
+now applied to knobs.**
+
+**THE GATE TO BUILD (the decision, recorded not asked):** for each documented
+`UI2API_*` knob, record a short machine-checkable **effect assertion** — the code shape
+that would have to be present for the knob to matter — and fail when the knob's read sites
+stop satisfying it. Categories the sweep must cover, each with a real precedent already in
+this repo:
+- **LIVE** — the read feeds a conditional, a default, or a passed argument;
+- **INERT** — every read lands in a message, a log line, or nowhere (three known already);
+- **NAME-CONSTANT** — the literal appears only at its declaration (must be resolved through
+  the constant, or the gate is blind by construction);
+- **TRUST** — the knob weakens the posture and must stay labelled as such;
+- **DORMANT** — declared, documented, wired to nothing, and honestly marked (like
+  `UI2API_AI_PROFILE`, which GOAL 210's gate already correctly refuses).
+
+**A GATE THAT FAILS ON A NEW KNOB BY DEFAULT.** A knob added to `src/` with no recorded
+assertion must FAIL, naming the knob and the line to add. That is the whole point: the
+failure mode being prevented is a new knob shipping undocumented and unexamined, and the
+only cheap time to examine it is before it has users.
+
+**ALSO IN SCOPE, measured while writing this:** `UI2API_HUB_USE` and `UI2API_LIGHT` each
+appear exactly ONCE in `src/` (declaration + single read), and `UI2API_CHROME_STDERR` the
+same. Those three are the highest-yield first targets for the effect assertion — a
+single read site is exactly where a consumed-and-ignored value hides, and where a
+name-constant makes a literal grep blind.
+
+**WHY THIS ROUND RECORDS THE DECISION INSTEAD OF DISPATCHING THE BUILD.** The gate's
+category list is the design, and the design is the part that must be reviewed as a record
+rather than discovered through a failing build. The build itself is mechanical once the
+categories are fixed, and it lands in its own round with the usual bar: every check
+mutation-proven, false positives re-checked against the real repo, and **narrowed — never
+deleted — if it misfires.**
