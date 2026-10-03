@@ -4130,3 +4130,60 @@ verbatim P1..P4 · both falsification directions demonstrated with real failure 
 **GOAL 215 IS NOW CLOSED END TO END:** policy recorded (N+170) → implemented (N+171) →
 pinned and mutation-proven (N+172), with the source of every known flag **derived** from the
 parser rather than hand-listed, so the next flag added cannot slip past.
+
+## ROUND N+173 (2026-10-03) — GOAL 216: the friction I named was ALREADY GATED, and the "undecidable" fork was already DECIDED
+
+Two claims from the previous round's closing note were checked before acting on either.
+**Both were wrong, and that is the finding.**
+
+**1. "The `test:unit` enumeration is a hand-maintained list — a new test that isn't added
+there is invisible, and that just cost a full round."**
+**`test/gate-wiring.test.ts` R4 ALREADY GATES THIS.** Measured just now: **175 test files on
+disk, 175 listed in `test:unit`, zero missing, zero listed-but-absent** — and R4
+(`"every test/*.test.ts the repo SHIPS is named by scripts[\"test:unit\"]"`) fails the build
+in **both** directions, with its own non-vacuity floor (`TRACKED.size >= 50`) so the
+comparison cannot pass by comparing nothing. Its own failure message says it: *"a gate nobody
+runs is not a gate."*
+**So the cost was NOT the missing gate — it was that the fourth lane DIED before running it.**
+R4 was green the whole time and would have caught it on its next run; the round was lost to
+a death, not to a gap in coverage. **I attributed a structural defect to a missing gate
+because the symptom was fresh.** That is the error pattern worth naming: *a fresh pain gets
+explained by the nearest structural story, and the story is usually wrong.*
+
+**2. "`--pool-min 0` is genuinely AMBIGUOUS — it is the operator's call, left recorded."**
+**`src/prompt/pool.ts:502-504` ALREADY DECIDED IT:**
+```ts
+const envMin = Number(process.env.UI2API_POOL_MIN);
+const min = opts.min ?? (Number.isFinite(envMin) && envMin >= 1 ? Math.floor(envMin) : 1);
+this.min = Math.max(1, min);
+```
+`0 >= 1` is false → `1`. And the flag path lands in the same place because
+`--pool-min 0` parses to `undefined` through `Number(x) || undefined`. **Both paths already
+mean "auto"; the floor is 1.** The question was never open — it was **un-read**, and two
+rounds of it being "deliberately left to the operator" was me declining to read four lines.
+**A question is only a fork when reading the code cannot answer it.** This one could be read.
+
+**THE GENERAL LESSON, because it is the same mistake twice:** the doctrine says decide what
+you can decide, and record the decision. The failure mode is subtler than "asking instead of
+deciding" — it is **concluding that something is undecidable because deciding it would take
+one more tool call.** A recorded "AMBIGUOUS" is not automatically a courtesy to the operator;
+it is sometimes a deferral wearing one. **The test I should have applied: did I read the code
+that answers it?** Here, no — and the answer was four lines long.
+
+**TWO LANES DISPATCHED ON THE REAL REMAINING FRICTION:**
+- **The pool rows are the least informative cells in `AGENTS.md`** — bare `warm-pool size
+  (promptd)` and a `—` default. A reader cannot tell that `0` means **auto, not zero**, that
+  the effective floor is 1, that `UI2API_POOL_MAX` defaults to a **computed** value from
+  `resourceMax()` rather than a constant, or that `--pool-max` below `--pool-min` is
+  **silently raised** (`Math.max(this.min, ...)`) with no message. Every one of those is a
+  number an operator will type and be surprised by.
+- **`hub run <host> --acp` is a promise the code has NEVER verified.** The `generate --acp`
+  refusal now redirects every operator to that path, quoting a `protocolVersion` and a
+  default port. **A refusal that points users at an untested path is the same defect class
+  with better manners** — the arc has been about honest verdicts, and this one is a redirect
+  whose truth is unmeasured. Proving or disproving it is this round's VERIFY rung.
+
+**THE STANDARD THE ACP PROOF MUST MEET, stated before it runs so it cannot be softened
+afterwards:** a named, reproducible failure is a **SUCCESS** for that round; a green claim not
+earned is a failure. No fabricated traffic, no invented verdicts — and no faking a pass with a
+headless browser, which this repo treats as a forgery.
