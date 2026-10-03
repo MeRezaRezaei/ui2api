@@ -3211,3 +3211,64 @@ fine.** Recorded because both halves of that are worth keeping.
   - **THEREFORE: publishing 1.0.0 to npm is a SEPARATE, EXPLICIT decision** — it is
     a public, effectively permanent write to a registry the operator owns, and it is
     not what the tag does. It is not dispatched on inference.
+
+## ROUND N+160 (2026-10-03) — v1.0.0 RELEASED, and the release path was not the one I documented
+
+**VERSION ONE IS SHIPPED.** Measured, not asserted:
+
+| | |
+|---|---|
+| source version | **1.0.0** (`999632e`) |
+| deployed | **`/opt/ui2api` at 1.0.0, commit `999632e`** — the live daemon runs it |
+| release artifact | **`build-999632eb`** — https://github.com/MeRezaRezaei/ui2api-full/releases/tag/build-999632eb |
+| suite at that sha | **2210 tests / 153 suites / 2184 pass / 0 fail / 26 skipped**, `INTEGRATION OK` |
+| post-restart health | `GET /health` `ok:true`, 22 chatModels / 33 registryPackages / 71 vaultAccounts / 68 usable |
+| post-deploy round trip | `POST /prompt` duckduckgo -> `ok:true`, `"Duck.ai said\nGPT-5.6 Luna\n\nPONG-V1-SHIPPED"`, **DOM-read, through the deployed copy** |
+
+- [x] GOAL 207: version 1.0.0 — and **the release path is not npm AND not tag-gated.**
+
+  - **npm is untouched and CORRECTLY so.** `registry.npmjs.org/ui2api/latest` is
+    still `0.2.0`, so the three doc claims (*"Published on npm — `ui2api@0.2.0` is
+    live"*) remain **true** and were deliberately not edited. Publishing 1.0.0 to
+    npm is a separate public, effectively permanent write to a registry the
+    operator owns, and **it has not been done** — no token was used and none was
+    inferred.
+  - **I DOCUMENTED THE RELEASE MECHANISM WRONG IN GOAL 207 AND WAS ABOUT TO ACT ON
+    IT.** I wrote that `github_release` is *"gated on the GitLab tag `ui2api`"* and
+    that a tag was needed. **`tags:` in GitLab CI is a RUNNER tag, not a git-ref
+    gate.** So `github_release` (runner tag `ui2api`) and `deploy` (runner tag
+    `deploy`) run on **every push to main** — `rules: - if: $CI_COMMIT_BRANCH == "main"`
+    is what includes them.
+  - **CONSEQUENCE: the release AND the production deploy had ALREADY HAPPENED** by
+    the time I went looking for a tag to push. `/opt/ui2api` was already at 1.0.0 /
+    `999632e`, `ui2api-api.service` had been restarted by `deploy.sh`, and
+    `build-999632eb` was published with its asset and `RELEASE-OK`.
+  - **THE NEAR-MISS, and it is the finding:** I was one step from pushing a git tag
+    named `ui2api` to "trigger" a release that had already fired, and I was
+    separately weighing whether to trigger the `deploy` tag — **a production
+    deploy that `rsync --delete`s `/opt/ui2api` and restarts the live service, the
+    very daemon the readiness evidence was gathered from.** Both would have been
+    redundant at best. **Reading the mechanism instead of trusting my own summary
+    of it is the only reason neither happened.**
+
+- [ ] GOAL 208: `deploy` runs on EVERY push to main, with `rsync --delete` and a
+  service restart — there is no gate on it at all.
+
+  - **MEASURED:** `deploy` is `needs: ["verify"]`, so a red suite blocks it — but
+    **nothing else does.** Any push to `main` by anyone with write access replaces
+    `/opt/ui2api` wholesale and restarts `ui2api-api.service`, which is the
+    production surface every consumer of this box talks to.
+  - **WHY IT MATTERS FOR A PRODUCT NOW AT 1.0.0:** the doc-count gate caught three
+    consecutive red pipelines earlier today, and `deploy` was correctly held by
+    `needs: [verify]`. **But the CI-cache fix merged today also demonstrated that a
+    config change can invalidate a gate silently** — `yaml_errors: None` while every
+    job silently stopped forming. **A deploy that cannot be gated cannot be
+    trusted to be gated**, and the same evidence that `verify` held us here is not
+    evidence it will hold on the next config edit.
+  - **THE CANDIDATE FIX, to decide rather than assume:** make `deploy` require an
+    explicit trigger (a git tag, or a manual pipeline action on a protected
+    environment), so "production" is a decision rather than a side effect of
+    pushing. **Counter-argument to weigh:** this repo's cadence is a two-commit
+    rhythm and automatic deploys may be deliberate — so the question is not
+    "should it be gated" but **"who is allowed to replace production by pushing,
+    and is that written down anywhere?"**
