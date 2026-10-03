@@ -4187,3 +4187,83 @@ that answers it?** Here, no — and the answer was four lines long.
 afterwards:** a named, reproducible failure is a **SUCCESS** for that round; a green claim not
 earned is a failure. No fabricated traffic, no invented verdicts — and no faking a pass with a
 headless browser, which this repo treats as a forgery.
+
+## ROUND N+174 (2026-10-03) — GOAL 217: THE VERIFY RUNG EARNED ITS KEEP. The refusal I shipped points users at a DEAD path.
+
+**VERDICT FROM THE VERIFY LANE: `PROMISE BROKEN (4 blocking)`.** And the promise was **mine** —
+written into the `generate --acp` refusal in N+171.
+
+> `For ACP, serve the registered package instead: ui2api hub publish <host> then
+> ui2api hub run <host> --acp [--port N]`
+
+**THAT SEQUENCE CANNOT WORK FOR ANY REAL HOST.** Measured end to end:
+- `hub publish example.test` → **exit 0**, prints `published ui2api-site-example.test@1.0.0`.
+- `hub run example.test --acp` → **exit 1**, `no package registered for host example.test`.
+
+**THE ROOT CAUSE IS A KEY-SPACE MISMATCH, and it is structural:**
+`buildPackage` names the package **`ui2api-site-<host>`** (`src/registry/package.ts:85`) and
+the store is keyed by `manifest.name`; but `cmdHubRun` looks up the **bare host**
+(`src/hub/runtime.ts:20`). **No argument can satisfy both a valid hostname and an existing
+store key.** `src/hub/publish-contract.ts:49` even documents the key-by-name contract that
+`cmdHubRun` never reconciles. So the ACP server is real, answers JSON-RPC correctly
+(`initialize` → `protocolVersion 2025-03-26`; `tools/list` → the tool with its schema, HTTP
+200), and is **structurally unreachable through the only documented sequence**.
+**Confirmed independently by me from the two source lines, not only from the report.**
+
+**THE FIX IS OBVIOUS AND WAS NOT MY ERROR OF COMMISSION — IT WAS MY ERROR OF VERIFICATION.**
+Making a flag honest was right. **Redirecting users to a path I had never executed was not**,
+and the round's own note said so in the weakest possible terms: *"has not been
+live-verified end to end here — it is a doc-truth claim, not a round-trip proof."*
+**A refusal is the most trusted sentence a tool emits.** It is read at the exact moment
+someone has just been told they were wrong, so it must be the **most** verified string in the
+codebase, not the least. **Rule adopted: a refusal may only point at a path with a live
+round-trip behind it; otherwise it must name the limitation instead of a destination.**
+
+**FIVE MORE DEFECTS, all real, all found by asking "does this actually work?"**
+- **The ACP server binds EVERY INTERFACE.** `server.listen(port)` with no host — measured
+  `*:18788` and `*:8788`. The hub deliberately pins loopback with a refusal (GOAL 122), and
+  this surface exposes **tool execution**, i.e. browser driving. **A gateway with no bind gate
+  on the tool-execution plane is the same posture error the hub already fixed once.**
+- **`runServer` never closes the plugin context** (`src/agent/acp.ts:13-32`), so **every
+  `tools/call` leaks a browser for the server's lifetime.** Measured: a Chrome survived
+  `pkill` of its own ACP server and had to be killed by hand. (Lane cleaned up after itself;
+  I verified zero stray listeners.)
+- **`hub publish` ignores `--data-dir`** — hardcodes `resolve(cwd, "data")`. On this box that
+  is **the repo's own `data/`**, i.e. the live credential vault. **The containment knob on the
+  publish half is inert**, and it points at the one directory the red lines protect.
+- **Publish writes files BEFORE the truth gate.** A **failed** publish (exit 1) still left
+  `data/packages/<host>/{metadata,action-map}.json` on disk — **write-before-truth-gate**,
+  the exact class this repo's session-write and package-install gates exist to kill, in the
+  one place nobody had looked.
+- **`baseUrl = https://${host}` uses the STORE KEY as the origin.** Measured via `tools/call`:
+  `page.goto: net::ERR_NAME_NOT_RESOLVED at https://ui2api-site-example.test/`. Even with
+  the key mismatch fixed, **tools would drive a nonexistent origin** — a second, independent
+  blocker behind the first.
+
+**THE STANDARD HELD, WHICH IS THE POINT OF WRITING IT DOWN FIRST.** The lane was told: *a
+named, reproducible failure is a SUCCESS for this round; a green claim not earned is a
+failure.* It returned `PROMISE BROKEN` with exit codes, raw JSON-RPC bodies, and a port trace
+— **and it declined to claim a real `tools/call`**, stating exactly what it could not
+establish and why (no analysed host map exists on this box). **A verifier willing to report
+failure is the only kind worth having**; one that reports green to be agreeable would have
+let this ship.
+
+**THE POOL ROWS, AND THE COMMENTS MY OWN ROUND PLANTED.** `UI2API_POOL_MIN`/`POOL_MAX` were
+the least informative cells in `AGENTS.md` (bare purpose, `—` default). Now: **`0` means
+auto, not zero**; the effective floor is **1**; `POOL_MAX` defaults to a **computed**
+`resourceMax()` formula, not a constant; and **`--pool-max 2 --pool-min 5` is silently
+raised to 5** with no warning anywhere. Drift **32 → 30 of 68** as both stale cites were
+corrected.
+**And the finding that matters more than the rows:** three comments in `src/cli.ts`
+(`:458-463`, `:1987-1989`) still say the `0` question is *"AMBIGUOUS on purpose… the
+operator's call"*. **`pool.ts:502-504` settles it.** So my own N+170 record planted a comment
+that is now **contradicted by the code it guards**, and would send the next reader back to the
+operator with a question already answered. **A recorded AMBIGUOUS becomes a trap once the code
+moves.**
+
+**MEASURED AT FAN-IN (mine):** ci-contract-knob-cites **11/11** (68 rows parsed, 68/68
+file-correct, 0 wrong-file, bare-path cells still 4, drift 32 → 30) · knob-effect-truth 26/26 ·
+doc-numbers-truth 17/17 · prod-supervision-truth 26/26 · backpressure-auth-truth 6/6 ·
+verbatim P1..P4 · goals P1..P5 · all 68 knob rows share ONE field count (the table parses) ·
+zero stray listeners on the verifier's ports · `/opt/ui2api` still **999632eb** ·
+`ui2api-api.service` active throughout.
