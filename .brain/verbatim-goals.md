@@ -4503,3 +4503,67 @@ settles it", "deliberately left"** — confident language substituting for a mea
 cli-silent-flag-refusal 15/15 · cli-argv 19/19 · knob-effect-truth 26/26 · skills-truth 18/18 ·
 verbatim P1..P4 · goals P1..P5 · both `--pool-min 0` outcomes confirmed by **error text, not
 exit code**.
+
+## ROUND N+179 (2026-10-03) — GOAL 221: THE SKILLS HAD DRIFTED 16 CITES AND THE GATE NEVER BLINKED
+
+The skills are the operator's stated deliverable — *"skills for ai to be able to use this
+tool"* — and they had been written in GOAL 210, **before** the CLI's contract changed
+underneath them across six rounds. Nobody had reconciled them.
+
+**ALL FOUR KNOWN STALENESSES CONFIRMED, plus a larger one nobody had briefed.**
+- *"ACP comes via `hub run --acp`"* — **true by accident.** It was a **provably dead path**
+  when written; it became live only because GOAL 219 fixed the key-space mismatch and the
+  origin bug. **A skill can be right for the wrong reason, and nothing notices.**
+- `UI2API_ACP_BIND` — absent everywhere, though it is a **TRUST** knob on a surface with
+  **no auth at all**. An agent widening that bind would not know a deliberate opt-in existed.
+- The unknown-flag refusal — absent. An agent whose harness passes one extra token now hits a
+  named error it could not explain from the skill. **A silent ignore became a loud failure,
+  and the skill still described the old world.**
+- `--data-dir` on `hub publish` — absent, and it matters *because* the flag was inert and the
+  default is the repo's **live session vault** when run from the working tree.
+
+**THE REAL FINDING: 16 LINE-NUMBER CITES HAD DRIFTED, AND THE GATE WAS GREEN THROUGHOUT.**
+Every `http.ts` cite in `ui2api-capabilities` was wrong (`/registry` 1174→**1179**,
+`/capabilities/<site>` 1225→**1266**, `/accounts` 1193→**1206**, `POST /capability/<site>`
+1480→**1493**, …) and four in `ui2api-chat`. **All 55 cites were then mechanically re-checked
+and every one now lands on the construct it claims.** I verified the `/registry` cite myself:
+line 1179 is exactly `if (req.method === "GET" && req.url === "/registry")`.
+
+**THE LIMIT OF THE GATE IS NOW MEASURED, NOT GUESSED.** `test/skills-truth.test.ts` has five
+checks — frontmatter/name, routes registered, knobs exist, site ids resolve, no bare counts.
+**All five are TOKEN checks. Not one executes a described workflow.** So the gate would have
+passed *"ACP comes via `hub run --acp`"* **while that path was dead**, because the sentence was
+accurate about every name it used. **Semantic truth is not derivable from token existence**, and
+no amount of the same check catches it. This is the same shape as `doc-numbers-truth` not
+catching a hand-typed prose figure: **a gate polices what it can see, and the failures that
+survive are the ones outside its sightline.**
+
+**THE CHEAPEST FIX, RECORDED NOT BUILT — because it is now well-shaped rather than vague.**
+The refusals are the cheapest possible class to pin, because **each has a stable literal in
+`src/`**: `unknown flag `, `publish-refused:`, `refusing to bind the ACP server to`. A gate
+requiring a skill to carry the literal refusal text whenever it names the emitting command
+converts *"the skill forgot a refusal"* — an unfalsifiable omission — into a **missing-token
+failure**. Measured just now: `unknown flag` appears in **2** skills, while `publish-refused`
+and `refusing to bind` appear in **0** — so the proposed gate would fire twice, immediately,
+on real gaps. Second-cheapest and covering the drift actually found: assert `file.ts:NNN` cites
+**resolve to a real construct**, which alone would have caught ~all 16.
+
+**THE LANE'S HONESTY LEDGER IS THE PART WORTH KEEPING.** It stated plainly: **it did NOT run
+the ACP path** — it read the committed fix and that commit's record, and worded the skill so
+the verification is **attributed to the commit** rather than asserted as timeless. It ran only
+the refusals and the flag probes, and said so. Given this repo shipped a "verified" claim that
+was dead for six rounds, **attributing verification to a specific commit instead of writing
+"verified" into prose is itself a correctness fix**, and the difference is visible in the text.
+
+**IT ALSO APPLIED THE OWNERSHIP LESSON FROM LAST ROUND RATHER THAN BEING TOLD AGAIN.** It found
+listeners on 9797/9222/8787 and a live Chrome under another lane's `/tmp/codeg-acp` directory,
+identified them as **not its own** (its session dir differs; 8787 is `headroom`), and **left
+them alone rather than reporting a clean box by killing another lane's processes.** That is the
+second agent in a row to get this right unprompted, so it is now the practice and not a
+coincidence.
+
+**MEASURED AT FAN-IN (mine):** skills-truth **18/18** (run after every one of the lane's 13
+edits) · doc-numbers-truth 17/17 · knob-effect-truth 26/26 · `tsc --noEmit` clean ·
+verbatim P1..P4 · goals P1..P5 · **55 cites re-pointed and spot-verified** · box clean:
+**0** scratch orphans, chrome back to the 22 baseline, both "stray" listeners again correctly
+identified as not-mine and left running.
