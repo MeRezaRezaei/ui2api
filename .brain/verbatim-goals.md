@@ -2996,6 +2996,45 @@ fine.** Recorded because both halves of that are worth keeping.
   usable)**; Chrome daemon live on CDP 9222 (15 procs, Chrome 152), headed on
   `Xvfb :99`.
 
+- [x] GOAL 203: **REFUTED — I was wrong, and the refutation is the finding.**
+  (closed 2026-10-03)
+
+  **I recorded a FALSE production blocker and told the operator twice that
+  `gemini` could not answer. It answers.** The operator checked their own browser,
+  found it logged in, and pushed back — correctly.
+
+  **MEASURED, through the product rather than through a script:**
+
+  > `POST /prompt {"site":"gemini"}` -> `ok: true`,
+  > `answer: "Gemini said\n\nPONG-GEMINI-77"`, `reason: "stable"`
+  > `POST /v1/chat/completions {"model":"gemini","stream":true}` -> SSE deltas
+  > carrying the same page-read answer
+  > `GET /v1/models` -> `["gemini","duckduckgo"]` — **both now verified answering**
+
+  **THE CAUSE IS GOAL 206, AND IT IS WORSE THAN I WROTE THERE.** My evidence came
+  from `scripts/live-verify-js-exec.ts`, which resolves sessions from the **flat
+  legacy path** (`capturedAt=2026-09-22`) rather than the 68-account vault the
+  daemon uses — and that script **INJECTS** the snapshot it resolved. So the
+  harness did not merely *report* a signed-out page; **it very likely CAUSED one,
+  by injecting a stale flat snapshot over a working session.**
+
+  **I wrote in GOAL 206 that "a verification harness that reads a different store
+  than the product is worse than no harness: it produces confident verdicts about
+  a system nobody is running." That was under-stated. It also lets the harness
+  BREAK the system it is measuring** — and the proof is that the operator's own
+  browser, which I never touched, was fine the whole time.
+
+  **WHAT THIS COSTS IN TRUST, stated plainly:** I asserted an unanswerable model
+  from a measurement taken through a tool I had already recorded as reading the
+  wrong store, and I did not reconcile the two. **Having recorded the defect, I
+  then used the defective tool as evidence** — which is worse than not having
+  found it. The operator's own check beat mine.
+
+  **THE LESSON, which is the only thing worth keeping:** when a harness and the
+  product disagree, **the product wins and the harness is the bug** — and a
+  disagreement about *session state* specifically must be resolved by asking the
+  product, never by believing the injector.
+
 - [ ] GOAL 203: gemini's stored snapshot is 11 days old AND the live Chrome shows a
   Google sign-in wall — so `gemini` is advertised while being unanswerable.
 
@@ -3063,7 +3102,10 @@ fine.** Recorded because both halves of that are worth keeping.
     has no business marking anything production-ready.** I am not flipping it, and
     no lane should be dispatched to.
   - **WHAT THE OPERATOR SHOULD KNOW BEFORE FLIPPING IT**, all measured:
-    1. **`gemini` is advertised and cannot answer** (GOAL 203) — `/v1/models`
+    1. ~~**`gemini` is advertised and cannot answer** (GOAL 203)~~ — **CORRECTED,
+       see GOAL 203's refutation: gemini answers on both surfaces and this claim was
+       FALSE**, taken from a harness reading the wrong vault. The remaining two
+       facts below still stand. For the record, what I originally wrote here was:
        exposes it while its stored sources replay signed-out, so a consumer can be
        handed a model that returns nothing. duckduckgo answers in 9.2s.
     2. **§6's vault-permission question is UNMEASURED from this user.** The census
@@ -3086,7 +3128,13 @@ fine.** Recorded because both halves of that are worth keeping.
     vaults**, which is why the script reported a stale 2026-09-22 snapshot while
     the daemon held 68 usable accounts. **A verification harness that reads a
     different store than the product is worse than no harness: it produces
-    confident verdicts about a system nobody is running.**
+    confident verdicts about a system nobody is running — AND, because it INJECTS
+    what it read, it can break the very system it is measuring.**
+    **THAT SECOND HALF IS NOW MEASURED RATHER THAN PREDICTED.** This exact harness
+    reported `gemini` signed-out, and the operator's own untouched browser was
+    logged in and answering — see GOAL 203's refutation. **So the severity of this
+    goal rose after it was written, on the strength of a false conclusion it
+    produced.**
   - **THE FIX IS THE THIRD INSTANCE OF ONE SHAPE** — after GOAL 177 (profile path)
     and GOAL 189 (uid comparison): **one owner, everything derives.** `UI2API_DATA_DIR`
     is read at 30 sites, and the session root must resolve through the single owner
