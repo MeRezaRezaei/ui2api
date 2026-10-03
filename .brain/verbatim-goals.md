@@ -3337,3 +3337,45 @@ fine.** Recorded because both halves of that are worth keeping.
     shape** — it separates "the docs are wrong" from "the registry moved", which are
     different failures with different fixes — but it is a design change to a
     published-fact gate, so it waits for you.
+
+## ROUND N+162 (2026-10-03) — cleanup, and the three assumptions checked rather than agreed with
+
+**THE OPERATOR'S THREE ASSUMPTIONS, EACH MEASURED INSTEAD OF ASSUMED:**
+
+| assumed | measured |
+| --- | --- |
+| "one final production version is installed on this server by GitLab" | **TRUE** — `/opt/ui2api` at **1.0.0 / `999632eb`**, `ui2api-api.service` **active** |
+| "the release should have been stored in GitHub by the CI of GitLab" | **TRUE** — `build-999632eb`, asset `ui2api-999632eb.tar.gz`, **1041 KB** |
+| "nothing to lose and all working" | **TRUE, and by the strongest available measure**: `git diff 999632e..HEAD -- src/ capabilities/ package.json` is **EMPTY** |
+
+**That third row is the one that matters, and it is why deleting local artifacts was
+safe rather than hopeful: there is NO RUNTIME DRIFT between what is deployed and
+HEAD.** Everything committed after the release touched only `.gitlab-ci.yml` and
+`.brain/` — CI configuration and the record — so `/opt/ui2api` is not "behind", it is
+**final**. A cleanup that had found runtime drift behind the deployed copy would have
+been a very different conversation.
+
+- [x] Removed: 2 stale remote-tracking refs (branches already gone upstream),
+  `dist/`, `sites/server/`, `.ci-verdict/`, `.ruff_cache/`, 7 of my own `/tmp`
+  scratch files, the superseded `ui2api-0.2.0.tgz` (771 KB), and
+  **`/home/ui2api/ui2api-data` — orphaned credential snapshots from 2026-09-16**
+  (`accounts.json`, `proof@example.com/state.json`, `your-chrome/state.json`),
+  referenced by no code, no config and no systemd unit.
+- [x] Pruned **30 per-SHA `build-*` tags** (33 -> 3). Every one of those commits is
+  already in `main` and every release artifact lives in GitHub, so the local tags
+  were a third copy of a fact with two authoritative homes.
+- [x] Added **`v1.0.0`** on the release commit. **v1 had shipped with NO semver
+  marker** — `package.json` said 1.0.0 while the only markers were per-SHA build
+  tags, so "which commit is v1" was answerable only by archaeology.
+- **Kept:** the 27 published GitHub releases (the operator's own reasoning: they are
+  the permanent record and CI put them there), and the three `v0.x` tags plus two
+  `star-*` markers as release history.
+
+**NEVER TOUCHED, and the reason is a rule not a preference:** `.brain/` (the
+operator's private record and the goals index), `data/` (the live credential vault,
+`drwx------ ui2api:ui2api`), `node_modules/`, `.opencode/`, `.agents/`, `.plans/`.
+
+**Left running deliberately, one job:** `dist/` was removed, then rebuilt to prove it
+is disposable (`exit=0`, `tsc --noEmit` clean), then removed again. It is in `.gitignore`
+and `/opt/ui2api` is what the service actually runs — so a build directory in the
+working tree is not state, it is clutter.
