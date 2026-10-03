@@ -4079,3 +4079,54 @@ messages · numeric `0` unaffected · flag-shaped value unaffected · pre-existi
 mutation-proven test** — the next lane writes them against the exported seams, exactly as
 `cli-silent-flag-refusal.test.ts` does for the earlier three. **A refusal nobody proved can
 fire is one refactor away from being decorative.**
+
+## ROUND N+172 (2026-10-03) — GOAL 215 COMPLETE: the pins, and the fourth death that left them
+
+**FOUR AGENTS DIED ON THIS SLICE.** The fourth left `test/cli-input-validation.test.ts` at
+**31 tests, all passing** — and died before reporting it and **before adding it to
+`test:unit`**, which meant the gate existed but **would never have run**. Verified here by
+hand, because a dead agent's report is not evidence.
+
+- [x] **31 tests / 31 pass**, covering all three new refusals plus the guarantees that
+  protect working commands. It found and pinned things **I had not asked for**: a
+  near-miss flag getting a *did-you-mean* suggestion, a value-taking flag given **no value
+  at all**, a **blank** numeric value, and that the companion pairing is **command-scoped**
+  (the same flag elsewhere is merely inert, which stays legal).
+- [x] **TWO WIRING tests, which is the part that matters most.** One asserts all three
+  refusals are consulted in `main()` **before the command switch**; the other asserts each
+  one **THROWS** rather than logs — *"a nonzero exit a script can test"*. A refusal that
+  only logs is a warning, and this repo's whole arc is about the difference.
+- [x] **EIGHT in-file MUTATION proofs**, following `cli-silent-flag-refusal.test.ts`.
+
+**I FALSIFIED IT IN BOTH DIRECTIONS, INDEPENDENTLY.** The lane's own mutation tests are
+its evidence; mine are mine.
+- **Bite on a defect:** exempting `--bogus` from the refusal → **5 tests fail**, including
+  the seam test, the "runs NOTHING" test, the truthful-count test, and MUTATION (a)/(a').
+- **Bite on the FORBIDDEN regression** — the one that would break working commands — by
+  making `numericFlagRefusal` refuse `0`: → **2 tests fail**, the
+  `DELIBERATE NON-REFUSAL — 0 is NOT refused` pin and MUTATION (b'). **A gate that only
+  catches bugs is half a gate; it must also catch the over-correction.**
+- Source restored from backup both times; `git diff src/cli.ts` **empty**, 31/31 green after.
+
+**THE MISSING WIRE, WHICH NOBODY WOULD HAVE NOTICED.** `test:unit` **ENUMERATES** rather
+than globbing, so a new test file that is not listed **does not run**. The dead lane's file
+was staged but unwired — a green gate that never executes is the most dangerous artefact in
+a repo, because it looks like coverage. Added in correct alphabetical position (verified
+against its `cli-*` neighbours), `package.json` parses.
+
+**THE FOUR-DEATH PATTERN, STATED PLAINLY, because it is the transferable finding.** Every
+lane that was told to **"build the gate"** or **"implement the policy"** died or left
+unwired residue. Every lane told to **write a small compiling artefact early, then grow it in
+passes** produced clean, usable work before it died. **The variable that changed outcomes was
+not model quality or task size — it was whether the lane was told to get something onto disk
+before thinking.** On a long slice with a hard ceiling, that instruction is not a nicety.
+
+**MEASURED AT FAN-IN (mine):** cli-input-validation **31/31** · cli-silent-flag-refusal
+15/15 · cli-argv 19/19 · cli-claims 6/6 · cli-command-coverage 4/4 · vault-tighten-pass 6/6 ·
+smoke 14/14 · skills-truth 18/18 · knob-effect-truth 26/26 · assertions-are-counted 9/9 ·
+gate-wiring 48/48 · doc-numbers-truth 17/17 · `tsc --noEmit` clean on BOTH trees ·
+verbatim P1..P4 · both falsification directions demonstrated with real failure output.
+
+**GOAL 215 IS NOW CLOSED END TO END:** policy recorded (N+170) → implemented (N+171) →
+pinned and mutation-proven (N+172), with the source of every known flag **derived** from the
+parser rather than hand-listed, so the next flag added cannot slip past.
