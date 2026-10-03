@@ -4567,3 +4567,67 @@ edits) · doc-numbers-truth 17/17 · knob-effect-truth 26/26 · `tsc --noEmit` c
 verbatim P1..P4 · goals P1..P5 · **55 cites re-pointed and spot-verified** · box clean:
 **0** scratch orphans, chrome back to the 22 baseline, both "stray" listeners again correctly
 identified as not-mine and left running.
+
+## ROUND N+180 (2026-10-03) — GOAL 222: the last uncovered class, GATED. Refusal literals, and a gate that caught its own author.
+
+`test/skills-truth.test.ts` polices **tokens**. It passed *"ACP comes via `hub run --acp`"*
+**while that path was dead**, because the sentence was accurate about every name it used. **The
+failures that survive a gate are the ones outside its sightline** — so this round built the
+gate for the one class where semantic truth *is* mechanically derivable: **refusals**, because
+each has a **stable literal in `src/`**.
+
+- [x] **`test/skills-refusal-truth.test.ts` (4 tests) derives 11 refusal seams from `src/` and
+  requires: a skill that NAMES a refusal-emitting command/flag/env must CARRY that refusal's
+  literal anchor.** Zero hand-typed literals or commands. The pipeline is
+  comment-strip → literal-aware `functionBody` → per-statement literal grouping → refusal
+  marker (`refus|nothing ran|nothing was written|re-run with`) **on literal text only** →
+  must be a `throw new` or live in a `*Refusal`/`*ModeArg` function. Association reads the
+  **guard clause in front of the literal**: `cmd === "hub" && arg === "publish"` → `hub publish`;
+  `flags.registryRepo` → **required** vs `!flags.mirror` → **companion**; `*_ENV` constants
+  resolved through their declaration.
+- [x] **IT FIRED ON 8 REAL GAPS WHERE I PREDICTED 2.** I had measured `unknown flag` in 2
+  skills and `publish-refused`/`refusing to bind` in 0, and expected exactly those. The
+  derivation found **more**: `--site` implies the `profile file … id does not match --site`
+  refusal in **three** skills; `hub run --port` needs `--acp`; `serve` without `--trust`
+  answers `action-map is untrusted`. **My prediction was a floor, not a ceiling** — the lesson
+  is that a hand-counted gap list is itself the error class this arc keeps finding.
+- [x] **MUTATION-B IS THE PROOF THAT MATTERS.** Breaking the derivation so it found **0 seams**
+  made the gap assertion go **vacuously green** — and the **non-vacuity guard caught it
+  loudly**. That is precisely the failure a gate must never have: a check that passes because
+  it stopped looking. Mutation-A (rewording a literal in a scratch copy) produced a **new 9th
+  failure**, so the gate is also sensitive to the source drifting.
+- [x] **Five false positives were NARROWED, NEVER DELETED** — and one of them is the best
+  evidence the design is sound: the marker initially swept **61** seams (every `console.log`,
+  every attach code, `127.0.0.1`), restricted to a throw/`*Refusal` site on literal text, it
+  fell to **11**. Others: `cmdServe` firing on the bare word "serve" (must be in command
+  position); `--data-dir` inheriting `--registry-repo`'s refusal (required vs companion split);
+  an orphan help-tail demanding its own literal (`+`-continuation filter); and **env
+  misattribution** where a stateful `exec` leaked `lastIndex` across files (fixed with
+  `matchAll` — **a regex with `lastIndex` reused across files is a real bug class, not a nit**).
+
+**AND THE PART THAT VALIDATES THE GATE MORE THAN ITS OWN TEST SUITE:** the fix lane, writing
+`--registry-repo` into `ui2api-operate` to explain the `--mirror` pairing, **pulled in a 9th
+seam the gate had not listed**. Its options were to quote the refusal or **trim the flag name to
+make the check stop firing**. It quoted it: *"the gate was right: I had named the flag, so the
+skill owed its literal."*
+**A gate is only trustworthy when following it is cheaper than dodging it** — and that is a
+property of how a failure is WORDED, not of how thorough the check is. The message names the
+skill, the missing literal, and the seam it derives from, so the cheapest path to green was to
+be correct.
+
+**HONESTY LEDGER, twice over.** The gate lane stated it did **not** fix any false positive it
+found. The fix lane stated **every anchor was transcribed from source and no live refusal was
+witnessed** — the only commands it ran were the test suites. Both declarations are the reason
+this arc has produced findings instead of green light: a lane willing to say *"I did not run
+that"* is the only kind whose claims survive.
+
+**KNOWN LIMITATION, STATED NOT HIDDEN:** `numericFlagRefusal`'s `malformed value for` is **not
+gated** — its message interpolates `${t.flag}` and its guard names no literal flag (`NUMERIC_FLAGS`
+is derived), so no trigger is derivable and the seam is **dropped rather than gated on nothing**.
+That is the honest choice; the alternative is gating on a guess.
+
+**MEASURED AT FAN-IN (mine):** skills-refusal-truth **4/4** (was 3/4 red) · skills-truth 18/18 ·
+knob-effect-truth 26/26 · doc-numbers-truth 17/17 · assertions-are-counted 9/9 · gate-wiring 48/48 ·
+env-knob-truth 3/3 · `tsc --noEmit` clean on BOTH trees · verbatim P1..P4 · goals P1..P5 ·
+**every one of the anchors traced from a skill back to a real source file** (`acp.ts`,
+`profile.ts`/`install.ts`, `cli.ts`) · `/opt/ui2api` still **999632eb** · service active.
