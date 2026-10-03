@@ -4442,3 +4442,64 @@ orphans, both "stray" listeners correctly left alone as not-mine) · **live prod
 `https://<manifest.host>` for a JS-module package with no declared `url` is the **only**
 name-derived origin left, and it has **no test** (tests were out of scope for that lane).
 Small, but it is a name standing in for a URL, which is the exact shape of the bug just fixed.
+
+## ROUND N+178 (2026-10-03) — GOAL 220: the comment I planted was FALSIFIABLE, so I falsified it with a runtime probe
+
+The last owed item from GOAL 216/219 was a comment, and comments are the cheapest thing in
+the repo to leave lying — so this round settled it **by measurement rather than by reading**.
+
+**THE CLAIM I HAD PLANTED IN `src/cli.ts`, in two places:** *"`--pool-min 0` is a real product
+question with two defensible answers that no gate settles… resolving it is the operator's
+call, not this seam's."*
+
+**MEASURED AGAINST A REAL `ChatPool`** (not a reading of the source — an actual instance):
+
+```
+flag --pool-min 0  -> min=1     env UI2API_POOL_MIN=0 -> min=1
+flag --pool-min 3  -> min=3     env UI2API_POOL_MIN=5 -> min=5
+flag --pool-min -2 -> min=1     (clamped by Math.max(1, min))
+```
+
+**`0` HAS ALWAYS MEANED AUTO, ON BOTH PATHS, WITH FLOOR 1.** The flag path becomes
+`undefined` through `Number("0") || undefined`; the env branch tests `envMin >= 1`, which `0`
+fails; both land on the default of 1. **There was never a fork. The comment asserted a
+product question that four lines of the code it guarded had already answered** — and it did so
+with the authority of *"two defensible answers"*, which is exactly the phrase that stops the
+next reader from checking.
+
+**The correction inverts the instruction, and that inversion is the real content:** the old
+comment said *do not resolve `0` because it is the operator's call*; the new one says *do not
+resolve `0` and do not add a refusal for it, because **it is not ambiguous — the behaviour is
+correct and already consistent, and changing it would alter documented pool pacing.*** A
+future agent must not "helpfully" resolve a question that was never open.
+
+**BOTH PLACES FIXED — and finding the second one is why the first was worth fixing properly.**
+The claim appeared in the seam's JSDoc **and** at the live call site (`:2050`), where it sits
+directly above `numericFlagRefusal(...)` — the exact function a reader would edit to "fix" `0`.
+**A false claim in a comment costs nothing; a false claim directly above the function someone
+is about to change is how the next refactor introduces a regression.**
+
+**THE `.brain` ARCHIVE WAS DELIBERATELY NOT REWRITTEN.** `verbatim-goals.md` still records
+N+170/N+171 asserting the AMBIGUOUS, because those lines are the honest record of **what was
+believed at the time** and N+173 already documents the correction. **An archive rewritten to
+look right is an archive that can no longer teach anyone what went wrong** — and here the whole
+lesson is that a recorded AMBIGUOUS was a deferral wearing a courtesy.
+
+**BEHAVIOUR PROVEN UNCHANGED, because a comment edit that altered behaviour would be a lie.**
+`--pool-max abc` → exit **1** (still refused); `--pool-min 0` → `Error: listen EACCES:
+permission denied 127.0.0.1:1` — i.e. it **reached the listener**, which is the proof that `0`
+is not refused. **A refusal and a bind failure both exit 1, so the exit code alone proves
+nothing here; the error text is what distinguishes them.**
+
+**THE TRANSFERABLE FINDING, and it is the third instance of this shape in this arc:**
+(1) a documented knob that cannot configure, (2) a refusal pointing at an unverified path,
+(3) **a deferral recorded as a courtesy.** All three are the same move — *declining to spend
+one more tool call, and dressing the cost as principle.* In each case the missing step was a
+single cheap check (`bash -x`, a catalog curl, one runtime probe) that would have answered the
+question outright. **The tell is always the phrasing: "two defensible answers", "no gate
+settles it", "deliberately left"** — confident language substituting for a measurement.
+
+**MEASURED (mine):** tsc clean on both trees · cli-input-validation 31/31 ·
+cli-silent-flag-refusal 15/15 · cli-argv 19/19 · knob-effect-truth 26/26 · skills-truth 18/18 ·
+verbatim P1..P4 · goals P1..P5 · both `--pool-min 0` outcomes confirmed by **error text, not
+exit code**.
