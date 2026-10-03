@@ -3796,3 +3796,76 @@ rather than discovered through a failing build. The build itself is mechanical o
 categories are fixed, and it lands in its own round with the usual bar: every check
 mutation-proven, false positives re-checked against the real repo, and **narrowed — never
 deleted — if it misfires.**
+
+## ROUND N+168 (2026-10-03) — GOAL 213 BUILT: the knob EFFECT gate, after two agents died and a third succeeded
+
+**TWO AGENTS DIED AT THIS EXACT TASK.** The first terminated mid-derivation; the second
+reported "Derivation validated. Writing the gate." and wrote **nothing** — `git status`
+empty, no file. Both had built the entire gate in context before emitting a byte.
+
+**THE FIX WAS PROCESS, NOT SCOPE.** The third dispatch changed one thing that mattered:
+**write a valid minimal PASSING file within the first ~10 tool calls, `git add` it, then grow
+it in passes, running the file after each.** It existed on disk **2 minutes** in, 14.8 KB.
+**A file that exists and passes beats a perfect design in your head** — and a death after
+pass three costs one pass, not the whole gate. The scope was also cut to three assertions
+with the other two explicitly optional, because *a finished gate beats a complete design*.
+
+- [x] `test/knob-effect-truth.test.ts` — **14 tests**, `test:unit` enumerates (174 files),
+  staged because `gate-wiring` R4 reads the **index**.
+  - **A1 DOCUMENTATION COVERAGE** — every knob READ from the environment (four read shapes)
+    has an `AGENTS.md` row; failure names the knob **and its first read site**. Plus the
+    two-way difference (a documented-but-never-read row must SAY SO, disclosed and bounded
+    ≤4 so it cannot rot into "nobody checks it"), `UI2API_VERSION` pinned on both sides,
+    and a negative test.
+  - **A2 NAME-CONSTANT** — every `export const X_ENV` has its `process.env[X_ENV]`
+    read-back; resolvable bracket reads must land on the documented knob; unresolved ones
+    are disclosed as dynamic and never dropped. **Without this the gate skips a whole shape
+    silently**, because the declaration is the only place such a literal appears.
+  - **A3 INERT STAYS INERT** — a known-inert provision local must still be used only to
+    print, so the day someone wires it for real the gate says *reclassify* instead of
+    leaving a stale INERT record.
+
+**WHAT THE SWEEP ACTUALLY FOUND — and it CORRECTED MY OWN ROUND N+167 CLAIM.** I wrote
+that all three systemd knobs are "read, documented, INERT". Measured, repo-wide:
+
+| knob | my claim | the truth |
+|---|---|---|
+| `UI2API_XVFB_DISPLAY` | INERT | **INERT — confirmed.** `launch-ui2api-chrome.sh` hardcodes `:99` and never reads it |
+| `UI2API_DAEMON_PORT` | INERT | **LIVE via a name constant** (`DAEMON_PORT_ENV` → `chrome-daemon.ts:131`/`:257`); message-only only inside the provision script |
+| `UI2API_PROMPTD_PORT` | INERT | **NOT inert repo-wide** — `scripts/ops/deploy.sh` reads it and builds a live health-check URL at `deploy.sh:199` |
+
+**So my own round record was wrong on two of three, and the gate pinned the correction as
+A3.4** so nobody re-files them as fully inert. **INERT is not a property of a knob — it is a
+property of a knob IN A PATH.** The docs were fixed to describe their own path truthfully,
+which is why this was survivable at all; the error was mine, in the summary I wrote.
+
+**MY OWN FALSIFICATION FAILED FIRST, AND SAYING SO IS THE POINT.** I planted an
+undocumented env read into `src/registry/package.ts` and the gate stayed **14/14 green**. My
+first plant anchored on a string that did not exist in the file, so nothing was written and
+I had proven nothing. On the retry — with the anchor asserted present before writing — the
+gate fired **2 tests** naming the planted knob, and returned to 14/14 after restore.
+**A falsification that passes because your mutation never landed is the most dangerous kind:
+it looks like a clean result.** The child had already mutation-proven all three assertions
+with real failures; had I stopped at my own broken probe I would have reported a false
+alarm against a working gate.
+
+**THE TWO-WAY DIFFERENCE came back CLEAN, which is the real result.** 121 files scanned, 65
+env-read knobs: **read-but-undocumented = 0** (GOAL 94's existing gate covered the forward
+direction across five docs; this adds comment-stripping, read-site naming, and the reverse
+direction). Documented-but-never-read = **3**, each already declaring its own reason
+(`nothing reads it`, `NOT AN ENV KNOB`, `family prefix`) — read **from the table**, with no
+hardcoded exemption list. The four read shapes require an environment sigil, so a bare
+literal is a declaration and never a read; that is what makes `UI2API_VERSION` correct
+rather than an exception.
+
+**LEFT OPEN, DELIBERATELY, AND THAT IS THE POINT OF A FINISHED GATE:** TRUST-category
+assertions (each TRUST row's marker still present) and DORMANT (a knob read nowhere at all
+must keep declaring that). Both are one-line extensions of the existing `DOC_ROWS` machinery
+and `documentedButNeverRead = 3` is their seed. **14 tests is a finished gate, not a partial
+one** — and a gate left permanently "almost done" is a gate nobody trusts.
+
+**MEASURED AT FAN-IN (mine):** knob-effect-truth **14/14** · ci-contract-knob-cites 11/11 ·
+env-knob-truth 3/3 · doc-numbers-truth 17/17 · skills-truth 18/18 ·
+assertions-are-counted 9/9 · gate-wiring 48/48 · `tsc --noEmit` clean on BOTH trees ·
+verbatim P1..P4 · goals P1..P5 · and the falsification above, including the first attempt
+that proved nothing.
