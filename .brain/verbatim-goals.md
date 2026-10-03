@@ -3647,3 +3647,90 @@ is a silent no-op for the same reason as `--acp`. (c) A `KNOWN FINDING` comment 
 `test/registry-doc-truth.test.ts` predicts that rewording `mirror.ts` will drop it from
 `srcClaimFiles()` — that prediction is now **stale**, and the assert on the next line
 contradicts it; a one-line comment correction.
+
+## ROUND N+166 (2026-10-03) — GOAL 212: the SILENT NO-OP FLAG class, and the worst finding of the whole arc
+
+**THE STARTING MOVE was a question, not a verifier.** GOAL 211 found `generate --acp`
+was a silent no-op. One instance is never a class. So: **audit every flag the CLI parses,
+and prove each one is actually read.**
+
+**THE CLASS, STATED: a flag that is ACCEPTED, IGNORED, and exits 0.** A REJECTED flag
+tells the operator they were wrong. A silently accepted one tells them **IT WORKED** — and
+the failure then surfaces somewhere else, much later, built on a capability that does not
+exist. This repo's standing rule is that a fabricated verdict outranks no verdict; a silent
+no-op flag is a fabricated success.
+
+- [x] **`generate --acp` — confirmed silent, now REFUSED by name.** Measured by a live A/B
+  run whose only difference was the flag: identical output, exit 0, no `acp.ts` either
+  way. `flags.acp` was parsed and read NOWHERE on that path. `--skill` had the same shape
+  and is now parsed too, so it can be **refused by name** rather than ignored as an
+  unknown token — the same lie, one step further from the source.
+  **Chosen fix: refuse, do not wire.** `generate(map, dir, "acp")` does exist and is
+  unit-covered, so wiring it would have been a one-argument change — refused anyway,
+  because the shipped docs already name the ACP surface the CLI actually reaches
+  (`hub run <host> --acp`, which reads `--acp` **today**), and emitting a second stdio ACP
+  surface would ADD a second way to get an ACP server rather than remove a lie. That is a
+  design decision, not a bug fix, and this round is scoped to removing false success.
+
+- [x] **`vault tighten --dry-run` WAS PARSED AND READ NOWHERE — the serious one.** Before
+  the fix: `cli.ts:161` set `f.dryRun = true`, and the handler computed
+  `apply = flags.apply === true`, then called `tightenVaultModes(root, { dryRun: !apply })`.
+  **Verified from git, not from the agent's word**: `git show HEAD:src/cli.ts` shows the
+  `dryRun` field declared, the flag parsed, and **zero reads**. So an operator asking for
+  BOTH `--apply --dry-run` — the confused sentence a credential-permission tool gets —
+  **silently APPLIED**. `vault tighten` changes `0600`/`0700` on files holding **real
+  cookies and Bearer tokens**. That is a security event wearing the costume of a CLI quirk.
+  Now the contradiction REFUSES by name; the **default stays a dry run**.
+  Hand-verified all four shapes on a real temp vault: contradiction → exit 1 naming both
+  flags; `--dry-run` → reports only; bare → reports only (default unchanged); `--apply` →
+  applies (`0644 -> 0600` observed).
+
+**THE AGENT THAT FOUND ALL THIS DIED BEFORE WRITING A TEST.** It left 91 lines of good,
+carefully-reasoned work in `src/cli.ts` and terminated (`child_rejected`). **A dead agent
+is not a failed agent**, so the sequence was the doctrine's: inventory the residue →
+**verify the safety-critical property BY HAND** (a dead agent proves nothing by test) →
+re-dispatch describing the residue. The by-hand check is what confirmed the `--dry-run`
+finding from `git show` rather than trusting the report, and the missing tests then became
+their own lane rather than being quietly skipped.
+
+- [x] `test/cli-silent-flag-refusal.test.ts` — **15 tests**, added to `test:unit`
+  (it enumerates, 173 files) and `git add`ed because `gate-wiring` R4 reads the **index**:
+  a file named in `test:unit` but untracked reads as a contradiction. Beyond the branch
+  table it includes **two WIRING tests that read `src/cli.ts` back** and assert the
+  pre-fix shape (`flags.apply === true`) is **absent** — that raw read is exactly what
+  made `--dry-run` inert, so its return is the regression.
+  **Mutation-proven, three ways:** removing the throw → **3 fail**; restoring the silent
+  `>= 0` → **6 fail**; flipping the default from `dry-run` to `apply` → **3 fail**. An
+  in-file twin proves the default pin bites **independently** of the contradiction pin.
+
+- [x] A **stale comment** in `test/registry-doc-truth.test.ts` predicted that rewording
+  `mirror.ts` would drop it from the derived claim set — directly above an assert that
+  requires the opposite. Measured with the file's own `claimsIn`: **1 claim, direction
+  `published`, `dirs.size === 1`**, so the file is NOT dropped and the assert holds. The
+  resolved finding was replaced by a short accurate note that preserves the load-bearing
+  *why* — because the **next** well-meaning rewording into pure publishedness-silence
+  WOULD drop it and silently invalidate the line below. **Comments only: 31/31 changed
+  lines are comments, and the non-comment stream is byte-identical to HEAD (52982 =
+  52982).** A stale prediction next to a working assert is how a maintainer wastes an
+  hour or "fixes" a gate that was fine.
+
+**A RACE WORTH NAMING.** `gate-wiring` briefly showed 46/48 naming the new test file. The
+lane did **not** assume innocence: it reverted its own edit and re-ran (passed), then
+found the real cause — the sibling had the file staged-but-uncommitted, so the tracked-set
+comparison raced. It then re-ran **with its edit in place** and got 48/48. **Proving a
+failure was not yours by reverting is the right instinct; stopping there would have been
+the mistake.**
+
+**MEASURED AT FAN-IN (mine):** cli-silent-flag-refusal **15/15** · registry-doc-truth
+27/27 · skills-truth 18/18 · cli-argv 19/19 · cli-claims 6/6 · cli-command-coverage 4/4 ·
+vault-credential-mode 7/7 · vault-tighten-pass 6/6 · vault-integrity 9/9 ·
+prod-restart-policy 15/15 · assertions-are-counted 9/9 · gate-wiring 48/48 ·
+doc-numbers-truth 17/17 · `tsc --noEmit` clean on BOTH trees · verbatim P1..P4 · goals
+P1..P5. Plus the four hand-run CLI invocations above.
+
+**STILL OPEN, DELIBERATELY.** (a) `generate`'s ACP/skill surfaces remain unwired — a design
+decision, now with the real path named in the refusal so nobody is stuck. (b) The three
+inert unit knobs remain unparameterized — same category. (c) `ui2api hub publish` +
+`hub run --acp` is the ACP path but has **not** been live-verified end to end here; the
+refusal cites it as the documented route, which is a doc-truth claim, not a round-trip
+proof.
