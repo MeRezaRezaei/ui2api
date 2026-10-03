@@ -3551,3 +3551,99 @@ count arm fires only in the *dozen* family (`"three packages"` is not caught —
 spelled numbers collide with prose the gate must accept; digits are fully covered), and
 a path under a directory absent from the reader's machine is still reported as a route.
 Both are documented in the gate's own source.
+
+## ROUND N+165 (2026-10-03) — GOAL 211: three "inert knob" lies and one registry-world-fact lie, all found by asking "is this actually true?"
+
+**THE STARTING MOVE was mine, not a verifier's.** After GOAL 210 shipped I named three
+next items. Chasing them is what turned up the rest. **A doc-fix round became a truth
+round**, which is the only honest description of it.
+
+**THE CLASS: a knob that CANNOT DO WHAT `AGENTS.md` SAYS IT DOES.** `AGENTS.md` documents
+~68 `UI2API_*` knobs. Three were described as configuring things they cannot configure.
+The mechanism is the same in every case and worth stating once: **the provisioning script
+reads these into shell locals used ONLY inside printed messages; `install-services.sh`
+copies the unit files VERBATIM (`install -m 0644`); there is no `sed`/`envsubst`/template
+anywhere. So exporting the knob changes nothing that gets installed.**
+
+| knob | documented as | actually | evidence |
+|---|---|---|---|
+| `UI2API_XVFB_DISPLAY` | the virtual display number | **INERT** — units hardcode `ExecStart=/usr/bin/Xvfb :99` + 3× `Environment=DISPLAY=:99` | read at `provision-ui2api-user.sh:35`, sole other use a `say` string |
+| `UI2API_DAEMON_PORT` | the daemon's CDP port | **INERT under systemd** — `ui2api-chrome.service` hardcodes `Environment=…=9222` and `--remote-debugging-port=9222` | real read `chrome-daemon.ts:131`/`:257`; cite in the table was stale (`:119`/`:226`) |
+| `UI2API_PROMPTD_PORT` | the port `promptd` binds | **INERT under systemd** — `ui2api-api.service` hardcodes `Environment=…=9797` | real read `cli.ts:774`; the table's cite `cli.ts:608` held **no knob at all** |
+
+- [x] The two PORT rows were an **omission, not a fabrication** — each is genuinely read
+  by a process you start yourself, and genuinely forced back when systemd starts it. The
+  rows now say exactly that, and the failure mode it causes (**export it, use `systemctl`,
+  get the default, nothing in the output says why**) is spelled out. Two cites corrected.
+- [x] The provision script's own message **reported the knob's value inside a sentence
+  asserting the units hardcode it** — one breath, two contradictory claims. Split into
+  two truthful messages (installed values; then requested values explicitly labelled NOT
+  applied), with the real remedy named. **All three locals were message-only, not one** —
+  the report under-counted the class, and the sweep found the other two.
+- [x] `skills/ui2api-operate/SKILL.md`: the `ExecStart=/usr/bin/Xvfb` form **restored**,
+  byte-identical to the unit file, now that the gate's path-vs-route false positive is
+  fixed. The earlier lane's cautious rewording is no longer necessary — and the gate was
+  proven still firing on `/nope-not-real` in the same breath, because "the gate stopped
+  complaining" and "the gate stopped working" look identical from the outside.
+
+**THE SECOND CLASS, AND IT IS THE ONE THAT MATTERS MOST: A TOOL TELLING A USER A FALSE
+WORLD-FACT.** `src/registry/install.ts` asserted that the default registry is "an
+INTENTIONAL placeholder that always 404s" and that "no public community registry is
+published yet" — in a comment AND in a runtime hint. **Measured: HTTP 200, 7198 bytes, 33
+entries.** So a user who hit *any* unrelated fetch error (offline, DNS, a 5xx, a rate
+limit) was told by the tool itself that the registry does not exist. **A fabricated
+verdict, emitted by the code, in an error path.**
+
+- [x] Source corrected; the hint now names the failure it can actually see (connectivity
+  / DNS / proxy, an upstream 5xx or rate limit, a non-JSON body) and keeps the escape
+  hatch. Measured facts cited with their date, and explicitly **not** dressed up as a
+  stability guarantee.
+- [x] **THE ROOT CAUSE WAS THE GATE.** `test/registry-doc-truth.test.ts` **asserted the
+  lie was present** — `assert.match(INSTALL_SRC, /no public community registry is
+  published/i)`. That is why the suite stayed green while the source lied: the gate did
+  not miss the drift, it **required** it. Both assertions inverted, and each is stronger
+  than a bare "must not contain": they run the file's own registry-anchored classifier over
+  the whole installer (so a *rephrasing* is caught), demand **at least one** positive
+  `published` claim (so deleting the lie without stating the truth also fails), require a
+  `measured <date>`, and positively require the hint to name a real cause and the
+  escape hatch.
+- [x] **The same lie was in `src/hub/mirror.ts`** — a JSDoc claim and a runtime refusal
+  ("none is published"). Fixed with the true framing: **the invariant is "NO default WRITE
+  target", not "no registry exists"**, and the guard that refuses to write package JSON
+  into the public sanitized destination is **untouched** and still fires.
+- [x] A guard against over-deleting: `test/registry-doc-truth.test.ts` also requires the
+  literal `no default community mirror` to survive, so the fix was to state the claim in
+  the TRUE direction, not to go silent.
+
+**`docs/ONBOARDING.md`: `--acp` IS A SILENT NO-OP.** The flag is parsed and
+`cmdGenerate` **never reads it** — measured by a live A/B run whose only difference was
+the flag: identical output, no `acp.ts` either way. **Silently ignored is worse than
+rejected**, because the user believes it worked. Real ACP path recorded instead
+(`hub run <host> --acp`, which needs `hub publish <host>` first). The same sweep found a
+bullet **truncated mid-sentence** — its continuation had fallen below a blockquote, with
+another bullet orphaned into the gap, so a reader saw a dangling env-var line and two
+stray lines twenty lines later. Both fixed.
+
+**THE SWEEP THAT PROVED THE DOCS RIGHT AND THE CODE WRONG.** Checking every command,
+flag, path, endpoint and env var in `ONBOARDING.md`: all 21 subcommands, all 11 endpoints,
+all 10 env vars, every file path — **all true**. The registry claim was true *while a source
+comment said the opposite*. `test/registry-doc-truth.test.ts` gated the docs and was green.
+**Docs right, source lying, gate green** — the exact shape that keeps a lie alive, and the
+reason the class is worth hunting by hand.
+
+**MEASURED AT FAN-IN (mine):** skills-truth **18/18** · registry-doc-truth 27/27 ·
+hub-mirror 4/4 · mirror-latest-sentinel 11/11 · ci-contract-knob-cites 11/11 ·
+doc-numbers-truth 17/17 · prod-supervision-truth 26/26 · ui2api-provisioning 9/9 ·
+chrome-daemon-reuse 9/9 · prod-bootstrap-single-source 7/7 · validate-packages 298/298 ·
+capability-dispatch 31/31 · consumer-abstraction-gate 15/15 · assertions-are-counted 9/9 ·
+gate-wiring 48/48 · `tsc --noEmit` clean on BOTH trees · verbatim P1..P4 · goals P1..P5 ·
+all **12** installed skill copies `cmp`-identical to source after a re-install.
+
+**KNOWN, NOT DONE — recorded rather than quietly dropped.** (a) Parameterizing the units
+so those three knobs work is a **design decision** (an `EnvironmentFile=` the installer
+generates, or a drop-in), and it would let a throwaway `CHROME_USER` rewrite the real
+point of use unless carefully gated — deliberately not decided here. (b) `generate --skill`
+is a silent no-op for the same reason as `--acp`. (c) A `KNOWN FINDING` comment in
+`test/registry-doc-truth.test.ts` predicts that rewording `mirror.ts` will drop it from
+`srcClaimFiles()` — that prediction is now **stale**, and the assert on the next line
+contradicts it; a one-line comment correction.
