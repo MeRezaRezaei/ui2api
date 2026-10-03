@@ -3459,3 +3459,95 @@ may signal with `scaffold` + `error`), so its absence must never be read as
 "verified"; and `new_chat` **defaults to `true`** on `/v1/chat/completions`.
 **That is the doctrine paying for itself** — a briefed fact checked against the
 code became a corrected fact, four times, in one wave.
+
+## ROUND N+164 (2026-10-03) — GOAL 210, VERIFY RUNG: the independent verifier said ANOTHER-PLAN-NEEDED, so the plan ran again
+
+**THE VERIFIER'S VERDICT WAS `ANOTHER-PLAN-NEEDED` — NOT A REPORT UPWARD.** Eight real
+defects, so per the binary outcome this was a RE-DISPATCH. Six lanes, one file each,
+no collisions. Two of the defects were **in work this same round had just shipped**.
+
+| # | defect | sev | owner lane |
+|---|---|---|---|
+| 1 | `install-skills.sh --link` installed **nothing usable** — `ln -s` after `mkdir -p`, plus the glob's trailing slash, produced a real dir holding a NESTED symlink, while printing `linked` and counting it | HIGH | installer lane |
+| 2 | `skills/ui2api/SKILL.md` pointed at `skills/ui2api-<host>/SKILL.md` — a path the generator **never writes**; it emits to `sites/<host>/server/` (gitignored build output) | HIGH | entry-point lane |
+| 3 | `skills/ui2api-operate/SKILL.md` claimed `UI2API_XVFB_DISPLAY` "sets the display number". **The knob is INERT** — read into a shell local, consumed only inside a *printed string*; units are copied verbatim and hardcode `:99` | MED | operate lane |
+| 4 | gate accepted a `UI2API_*` name existing only in a **comment** | MED | gate lane |
+| 5 | gate accepted a site id whose `capabilities/<id>/` dir ships **no manifest** | MED | gate lane |
+| 6 | gate's count regex missed hyphenated/spelled-out forms | LOW | gate lane |
+| 7 | CRLF fired for the **wrong reason** ("no `name` key") | LOW | gate lane |
+| 8 | `install-skills.sh --help` leaked `set -euo pipefail` | LOW | installer lane |
+
+- [x] **1 + 8 fixed**: the link is now created onto the destination itself, the glob's
+  trailing slash is stripped, **the link is verified to resolve before success is
+  claimed**, and a failure cleans up and exits nonzero. `--link` re-run over a linked
+  target is idempotent (no `dest/<name>/<name>`). `--help` extracts a marker-delimited
+  block, so it survives the comment moving.
+- [x] **2 fixed — and the fix found a SECOND false claim in the same sentence.**
+  `ui2api generate` does **not** emit the leaf skill either: the only `skill: true`
+  caller in the repo is a test; `src/cli.ts` calls `generate(map, root)` with no opts.
+  Two false claims, one sentence.
+- [x] **3 fixed, and the SAME false claim was living in `AGENTS.md:509`** — the file
+  every agent in this repo reads FIRST — together with a stale cite (`:27` → `:35`).
+  The row now says INERT, names what actually determines the display, and says the
+  remedy is editing the units + re-running `install-services.sh`.
+  **The test suite already knew**: `test/prod-supervision-truth.test.ts` and
+  `test/chrome-daemon-reuse.test.ts` already decline to assert a parameterized
+  `Environment=DISPLAY`. Only the docs had drifted — which is why the drift was
+  invisible to every gate until an independent verifier read the shell.
+- [x] **4 + 5 + 6 + 7 + a FIFTH gap closed**: gate **13 → 18 tests**. Comment-stripping
+  is a *blanking* state machine (offsets preserved, `${}` holes descended), so a bug
+  surfaces as a missing knob rather than a silent shift. Knob set **67 → 66**; the one
+  excluded is `UI2API_AI_PROFILE`, documented DEAD. That exclusion is **disclosed and
+  bounded** (`<= 4`), the house precedent — a disclosed non-regressing bound, never a
+  deleted pin.
+- [x] **GAP 5, found mid-fix by a sibling, not in the original report**: a path inside
+  a shell command was tokenized as a route, so an honest `ExecStart=/usr/bin/Xvfb`
+  failed CHECK 2. `isPathToken` now accepts an existing first directory segment
+  (derived by `existsSync`, not a hand-typed root list) or a scheme URI. `/nope-not-real`
+  still fires. **A false positive found by a user of the gate, fixed in the same round
+  it was reported.**
+- [x] **A SECOND false claim in the SOURCE, found while fixing the skills**: two
+  comments in `src/prompt/http.ts` advertised the **internal** `StoredAccount` row
+  `{slug, identity, host, source}` as the consumer wire shape. The wire shape is the
+  allow-list `CONSUMER_ACCOUNT_FIELDS` = `{account, capturedAt, usable?}`, projected by
+  a non-enumerable `toJSON`. Comments only — **every changed line begins with `//`**,
+  and `consumer-abstraction-gate` (15/15) still passes. **The new skills were RIGHT and
+  the source comments were WRONG** — the gate caught the skills, a human-lane caught
+  the source.
+- [x] Citations softened where a line-exact pin would rot: `session-store.ts:853` and
+  `capability-probe.ts:67` became file-level pins, the second **plus the symbol name**
+  (`interface CapabilityReport`) — drift-proof and more precise than a bare path.
+
+**A CHILD REPORTED `completed` HAVING WRITTEN NOTHING.** The first gate-lane reproduced
+all four gaps in ~195s, said it was "now calibrating the fixes", and terminated with
+`git diff` **empty** and the gate still at 13/13. It was **re-dispatched with its
+residue described** (what it had established, that it wrote nothing) rather than blind.
+The re-dispatch also inherited GAP 5, which the original report never knew about.
+
+**THE INSTALLED COPIES WERE STALE, and a sibling is the reason I know.** The
+AGENTS.md lane found `.agents/skills/ui2api-operate/SKILL.md:85` still carrying the old
+false claim — the **gitignored installed copy**, which no commit can fix. Re-ran the
+installer; all **12** copies across `~/.config/opencode/skills`, `~/.claude/skills` and
+`.agents/skills` are now `cmp`-identical to the tracked source, and a repo-wide sweep
+finds **no** stale claim in any of them. **A gate on tracked files cannot see an
+untracked copy — the installer is part of the gate's reach.**
+
+**MEASURED AT FAN-IN (mine, not the children's):** `skills-truth` **18/18** ·
+`assertions-are-counted` 9/9 · `gate-wiring` 48/48 · `doc-numbers-truth` 17/17 ·
+`ci-contract-knob-cites` 11/11 (its drift disclosure moved 32 → **31 of 68 rows**, the
+row I corrected no longer counted) · `capability-dispatch` 31/31 ·
+`consumer-abstraction-gate` 15/15 · `tsc --noEmit` clean on BOTH trees ·
+`check:verbatim` P1..P4 · `check:verbatim:goals` P1..P5.
+
+**RE-FALSIFIED INDEPENDENTLY, TWICE, ON REAL FILES.** Round one: injected an
+unregistered route, a fake knob, a ghost site id, a bare count, a deleted contract line
+and a name/dir mismatch into a real skill — all six checks fired. Round two, against
+the STRENGTHENED gate: injected a comment-only knob, `/nope-not-real`,
+`--site hunyuan-yuanbao` and `the 33-package inventory` into a real skill — CHECKs 2, 3,
+4 and 5a fired. Both times the file was restored and the gate returned to green.
+
+**TWO LIMITS LEFT OPEN, STATED IN-CODE RATHER THAN PAPERED OVER.** The spelled-out
+count arm fires only in the *dozen* family (`"three packages"` is not caught — small
+spelled numbers collide with prose the gate must accept; digits are fully covered), and
+a path under a directory absent from the reader's machine is still reported as a route.
+Both are documented in the gate's own source.
