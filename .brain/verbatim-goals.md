@@ -3869,3 +3869,99 @@ env-knob-truth 3/3 · doc-numbers-truth 17/17 · skills-truth 18/18 ·
 assertions-are-counted 9/9 · gate-wiring 48/48 · `tsc --noEmit` clean on BOTH trees ·
 verbatim P1..P4 · goals P1..P5 · and the falsification above, including the first attempt
 that proved nothing.
+
+## ROUND N+169 (2026-10-03) — GOAL 214: the audits that were owed, and THREE more silent no-ops (one could `rm -rf` production)
+
+GOAL 212 found `--acp` silent. GOAL 213 built the knob-effect gate. Two debts were left
+explicitly, and both are now paid: **the CLI flag table that a dead agent never delivered**,
+and **the TRUST/DORMANT categories the gate left open**. A third lane went looking for the
+same class in the **ops shell scripts**, because the provision script had already proven it
+exists there.
+
+- [x] **THE COMPLETE FLAG TABLE — all 40 flags `parseFlags` accepts, classified.** The
+  predecessor died holding exactly this deliverable. Result: **LIVE 40/40** (two of them
+  `--acp`/`--skill` only as a *named refusal*, which is the fix not the defect),
+  **DEAD-BY-DECLARATION 0**, **INERT-ON-SOME-PATHS 5**, **AMBIGUOUS 1**. Also checked the
+  **inverse hazard**: all 25 `cmd*` handlers are reachable, and no flag is read only by an
+  orphan. And the reverse of the help surface: the six names appearing in `cli.ts` but not
+  parsed are all in **comments** — no advertised-but-unparsed flag.
+  **The instructive entry: `--model` LOOKS decorative** — `driver.ask` returns the model it
+  reads back off the page, so the flag appears unused. Grep says decorative; reading says
+  live at `driver.ts:558` and it **throws** when the profile has no picker. **Trust the
+  reading over the count** — the same lesson as my own broken falsification last round.
+- [x] **`ui2api smoke --data-dir / --registry / --out` WERE DEAD — and the failure was
+  destructive.** The three values were forwarded into `runSmoke({deps})` and **read by
+  nobody**: `smoke.ts`'s seams are arrows that close over LOCALS, so an override replaced
+  the *value fields* and never the *closures that consume them*. Measured: a dead
+  `--registry` URL plus an explicit `--out` were both accepted, both ignored, exit 0 — and
+  the smoke path then **fetched the REAL registry and rewrote
+  `capabilities/duckduckgo/{manifest,profile,CAPABILITIES}` — 171 lines of a live-verified
+  package**. **I caught that damage independently** while the lane was still working, and
+  the lane restored exactly those three paths itself.
+  Fixed by building the seams from the OVERRIDDEN values — the shape
+  `defaultRequirementsDeps` already gets right. **Verified at the seam myself**: the same
+  reproduction now REFUSES with a named reason and the repo is untouched.
+
+- [x] **`deploy.sh --target` COULD `rm -rf` THE PRODUCTION ROLLBACK POINT.** `ROLLBACK_DIR`
+  / `ROLLBACK_TMP` were derived from `TARGET_DIR` **at the top of the file, before the flags
+  were parsed** — so `--target /tmp/x` overrode the target while the derived pair kept the
+  default's path. Traced: `TARGET_DIR=/tmp/x` with `ROLLBACK_DIR=/opt/ui2api.rollback`.
+  A deploy to any other target therefore **destroyed the production rollback point and
+  preserved the wrong tree into it**. Fixed by deriving **after** the flags (verified: flags
+  at line 70, derivation now at line 92). This is the worst instance of the class in the
+  whole arc — a silently-accepted flag with a **destructive** consequence.
+
+- [x] **KNOB GATE 14 → 26 tests: TRUST and DORMANT closed.** A4 (7 assertions) the marker
+  survives **and** a marked knob is actually read by a site that **consumes** rather than
+  prints; A5 (5) a row read nowhere must declare it, **a code literal is not a read**, and
+  the DORMANT set is bounded `1..4` and pinned by name **and** phrase. Two
+  **declared** records rather than derived counts, with the reason: a derived-only TRUST
+  gate is **circular** (deleting the marker deletes it from the derived set), and a deleted
+  DORMANT row declares nothing. Five scratch-tree mutations, and **M3/M4 are the isolation
+  proof** that A4.3/A5.1 add coverage A1.3 cannot: A1.3's escape hatch passes in both.
+  **Strictness had to be chosen against the real repo, twice**: A4.4 is "≥1 **consuming**
+  site", not "no printing site" — three TRUST rows have legal narrating reads
+  (`ATTACH_PORT` echoed into `/status`; `INFRA_ADDRESSES` counted into a note). The stricter
+  shape misfired on the current tree, which is how a gate dies.
+  `UI2API_TOKEN` / `UI2API_TRUST` read **once each — and both are CONSUMED**: they are read
+  inside TEMPLATE LITERALS, so the *generated PHP client* and the *generated ACP/MCP server*
+  consume them at runtime. **"Read once" is not "read but ignored."**
+
+**A GATE THAT FAILED MID-ROUND AND WAS NOT A REGRESSION.** `knob-effect-truth` briefly read
+**23/26**: A3 broke because the ops lane was mid-edit on `deploy.sh`'s `API_PORT` use site.
+A **read-after-write dependency between two lanes**, resolved when the lane reconciled its
+own change — worth naming because the tempting read is "the new gate is flaky", and acting
+on that read would have meant weakening a correct assertion.
+
+**A LIVE-VERIFIED PACKAGE WAS NEARLY LOST, TWICE, BY MY OWN AGENTS' PROBES.** `smoke`'s
+dead flags meant a probe **wrote 171 lines of change into `capabilities/duckduckgo/`**. I
+saw it mid-flight, confirmed the files had been restored and the `recipe` + `inputSchema`
+were intact, and let the owning lane finish its own restore. **`data/` and `capabilities/`
+are the two trees a probe must never write**, and the smoke path was doing exactly that.
+
+**PROVEN LIVE AND DELIBERATELY UNCHANGED** (my own crude `grep -c` had suggested these were
+dead — they are not, and the correction matters more than a finding would):
+`deploy.sh`'s `UI2API_PROMPTD_PORT`→probe URL and `UI2API_CHROME_USER`→`sudo -u`;
+`restart-policy.sh`'s `UI2API_BASE_URL`, overridable by `--base-url` and **exported into the
+sub-invocation**; `launch-ui2api-chrome.sh`'s `UI2API_OS_USER` and `UI2API_USER_DATA_DIR`.
+**They appear "once" because they are assigned to a differently-named local that IS
+consumed.** A defect proven by tracing, never by counting.
+
+**REPORTED, NOT FIXED — four forks that are the operator's, with recommendations.**
+(1) **Malformed numbers are silently swallowed**: `--pool-max abc` prints `auto`, starts the
+daemon, errors never. A parse-seam NaN refusal is the fix, but it would make
+*inert-on-this-command* flags start failing — a policy fork. (2) **`--xhost-all` without
+`--assist`** — worst of the five inert paths: the command still opens a browser and reports
+a capture, so the operator believes relax-mode applied. (3) `--registry-repo` without
+`--mirror`; `hub run --port` without `--acp`. (4) **No unknown-flag refusal** —
+`ui2api prompt "hi" --bogus` exits 0, the same illusion one step earlier than `--acp`.
+And one genuine **AMBIGUOUS**: `Number(x) || undefined` means `--pool-min 0` means *unset*;
+whether `0` should mean "zero" or "auto" is undocumented, so nothing was changed.
+
+**MEASURED AT FAN-IN (mine):** knob-effect-truth **26/26** · skills-truth 18/18 ·
+ci-contract-knob-cites 11/11 · prod-supervision-truth 26/26 · ui2api-provisioning 9/9 ·
+chrome-daemon-reuse 9/9 · prod-bootstrap-single-source 7/7 · prod-restart-policy 15/15 ·
+doc-numbers-truth 17/17 · cli-silent-flag-refusal 15/15 · smoke 14/14 · cli-argv 19/19 ·
+cli-claims 6/6 · cli-command-coverage 4/4 · `tsc --noEmit` clean on BOTH trees ·
+all six `scripts/ops/*.sh` pass `bash -n` · `ui2api-api.service` **active** and
+`/opt/ui2api` still **999632eb** throughout.
