@@ -3379,3 +3379,83 @@ operator's private record and the goals index), `data/` (the live credential vau
 is disposable (`exit=0`, `tsc --noEmit` clean), then removed again. It is in `.gitignore`
 and `/opt/ui2api` is what the service actually runs — so a build directory in the
 working tree is not state, it is clutter.
+
+## ROUND N+163 (2026-10-03) — GOAL 210: the skill family an AI can actually USE, plus the gate that stops it rotting
+
+**THE OPERATOR'S WORDS:** *"now its time to make skills for ai to be able to use
+this tool"* — after *"ask in chat"* for the cleanup decision.
+
+**THE FINDING THAT SET THE SHAPE.** `.agents/` is **gitignored**
+(`.gitignore:6`). The one existing agent skill lived there, so it was never in
+git — `git ls-files .agents/` returns nothing. **An agent on any other machine
+had no ui2api skill and never did.** Worse, the untracked copy had already gone
+stale silently: headed `State (2026-09-18)`, naming three verified sites against
+the live surface, citing the pre-v1 npm version. Nothing noticed, because nothing
+ever noticed it was missing from a commit.
+
+**DECIDED, not asked** (full rationale + the four rejected alternatives in
+`docs/decisions.md`, 2026-10-03 entry): tracked source of truth in `skills/`,
+installed by `scripts/install-skills.sh`, held honest by a machine gate.
+
+- [x] `skills/ui2api/SKILL.md` (111) — entry point + router + the rules that
+  must never break. Names exactly **one** site id, **11** routes, **3** knobs,
+  and **zero** counts; points at `AGENTS.md` for the knob table instead of
+  becoming a second rotting copy of it.
+- [x] `skills/ui2api-chat/SKILL.md` (130) — `/v1/models`, `/prompt`,
+  `/v1/chat/completions`, `/accounts`, the fresh-answer/stale-echo rule, the
+  per-site pacing floor, the named-failure table.
+- [x] `skills/ui2api-capabilities/SKILL.md` (175) — `/registry` as the only
+  discovery source, `/capabilities/<id>`, `/capability/<site>`, honest status,
+  restriction walls, the wigolo bypass tier.
+- [x] `skills/ui2api-operate/SKILL.md` (222) — daemon lifecycle, readiness,
+  the **headed-on-Xvfb** recovery recipe, attach-vs-replay for browser-bound
+  auth, trust posture, MCP/ACP install, the troubleshooting ladder.
+- [x] `scripts/install-skills.sh` — installs into opencode/claude/codex skill
+  dirs plus `--project`; `--link` for dev.
+- [x] `test/skills-truth.test.ts` (730 lines, **13/13**) — five checks: frontmatter
+  shape + name/dir agreement, routes registered, knobs exist as literals, site
+  ids resolve, no bare counts + the anti-rot contract line present. Every
+  expected set **derived from the repo**, never hand-typed.
+- [x] Verified independently by falsification, not by trusting the report:
+  injected an unregistered route, a fake knob, a ghost site id, a bare count,
+  a deleted contract line and a name/dir mismatch into a **real** skill — all
+  six checks fired; restoring the file returned the gate to 13/13.
+
+**THE GATE IS NOT VACUOUS, AND THAT WAS PROVEN TWICE.** The author's mutation
+tests (6, in-file) prove each check fires on a bad input and stays quiet on
+honest prose; my own falsification above proves it fires on the real artifact.
+Two false positives it hit on honest prose were **narrowed, never deleted** —
+`/v1` as a legitimate namespace reference, and `src/capabilities/gated.ts` read
+as a site id called `gated`. That is the `test/ci-contract-knob-cites.test.ts`
+precedent: narrow the assertion, keep the gate.
+
+**TWO REPORTED "DRIFTS" THAT WERE FALSE ALARMS — checked, not accepted.** A child
+reported the tencent manifest advertising `image_gen`/`code_run`/`tts`/`podcast`/
+`translations` as dead routes: **false** — they are namespaced
+`tencent_aistudio_*` and present. A child reported `conol`/`tinycms` as package
+dirs in no count: **true but not a defect** — the absence of a count is this
+repo's deliberate rule, and both dirs do carry manifests (34 dirs, 33 manifests,
+the one exception being the documented `hunyuan-yuanbao`). Dispatch gate 31/31.
+
+**A REAL BUG FOUND IN MY OWN WORK, BY ITS OWN TEST.** `scripts/install-skills.sh
+--list` promised "install nothing" and **installed anyway** — and piping it to
+`head` killed it mid-run, leaving a **partial** install that looked complete.
+Fixed, and the fix re-verified: the target dir count is unchanged across `--list`.
+This is precisely the failure class the family exists to prevent, shipped by the
+family's own author.
+
+**THE OPERATOR'S OWN AGENT NOW HAS THE FAMILY.** All four skills installed and
+byte-identical to the tracked source across `~/.config/opencode/skills`,
+`~/.claude/skills` and `.agents/skills` (12 copies, `cmp` clean). The stale
+2026-09-18 untracked copy is gone, replaced by the fresh one.
+
+**A TRUTH-LEDGER NOTE WORTH KEEPING.** Two skills corrected facts I asserted in
+their own briefs, from code: the `/registry` + `/accounts` consumer wire shape is
+`{account, capturedAt, usable?}` (an allow-list, `CONSUMER_ACCOUNT_FIELDS`), not
+the internal `StoredAccount` row the brief and even `http.ts`'s own comment
+claimed; `restrictions` is emitted on `POST /prompt` only, never on
+`/capability/<site>`; `loginGated` is **not** the universal gate signal (a runner
+may signal with `scaffold` + `error`), so its absence must never be read as
+"verified"; and `new_chat` **defaults to `true`** on `/v1/chat/completions`.
+**That is the doctrine paying for itself** — a briefed fact checked against the
+code became a corrected fact, four times, in one wave.
