@@ -3965,3 +3965,52 @@ doc-numbers-truth 17/17 · cli-silent-flag-refusal 15/15 · smoke 14/14 · cli-a
 cli-claims 6/6 · cli-command-coverage 4/4 · `tsc --noEmit` clean on BOTH trees ·
 all six `scripts/ops/*.sh` pass `bash -n` · `ui2api-api.service` **active** and
 `/opt/ui2api` still **999632eb** throughout.
+
+## ROUND N+170 (2026-10-03) — GOAL 215, DECIDED NOT ASKED: the four CLI forks, resolved as one policy
+
+GOAL 214 closed with **four forks reported rather than decided**, and a doctrine that says
+an agent that can decide must decide, then **write the decision down** so the operator
+reviews a record instead of answering an interview. These four are one policy wearing four
+costumes, so they get one ruling.
+
+**THE UNIFIED CLASS, restated once:** *a value the operator supplied that the tool accepts
+and does not honour.* `--bogus` (unknown token, exit 0), `--pool-max abc` (NaN → `auto`),
+`--xhost-all` without `--assist`, `--registry-repo` without `--mirror`. **Silence after a
+typed value is the worst input a tool can give**, because the operator's next act is built
+on the assumption it was heard.
+
+**THE RULING — validate AT THE SEAM, not at the parser.**
+- **Malformed numeric values REFUSE** with the flag named, the value received, and the
+  accepted form. No silent coercion to a default. `--pool-min 0` is a separate question and
+  is **NOT** resolved here (see below).
+- **Unknown flags REFUSE** at the top level, naming the flag and pointing at `--help`.
+  **Compatibility risk assessed and accepted:** this can break a script that passes an extra
+  token through. That script was **already broken** — it was passing a flag the tool
+  ignored — so refusing surfaces the bug at the call site instead of hiding it. **A gate
+  that refuses loudly is cheaper than a silent success discovered in production.**
+- **A flag that is only meaningful WITH another flag REFUSES**, naming the flag it needs.
+  `--xhost-all` without `--assist` is the priority: today it opens a browser and reports a
+  capture, so the operator believes relax-mode applied.
+- **A flag that is inert on the current command is NOT an error** — `--port` on `profile
+  list` is harmless and refusing it would be hostile. Context-sensitivity stays legal; only
+  *contradiction* and *malformation* refuse.
+
+**WHAT THIS DOES NOT DECIDE, AND WHY THAT IS CORRECT.** `Number(x) || undefined` means
+`--pool-min 0` currently means *unset*. Is `0` "zero" or "auto"? **That is a real product
+question with two defensible answers, it affects documented pacing semantics, and no gate or
+search settles it** — it is the operator's. It stays AMBIGUOUS and recorded, which is the
+correct outcome for a genuine fork, not an omission.
+
+**WHY THE RECORD EXISTS RATHER THAN A QUESTION.** The operator's standing instruction is
+that action is more valuable than perfection of design, and that a design question the
+agent can answer by reading, researching or deciding is a failure. All four had a derivable
+answer from the repo's own error contract (`src/prompt/http.ts` names failures; the CLI
+refuses contradictions loudly already for `generate --acp`, `vault tighten --apply
+--dry-run`, and `add-all --known --interactive`). **The precedent was in the codebase** —
+so the ruling is consistency, not preference.
+
+**THE BUILD IS THE NEXT ROUND, and it must not regress the thing this arc proved.** Every
+refusal added here needs the same treatment as `--acp`: a named message naming the real
+path, an exit code that is not 0, and **nothing written**. And the new refusals must not
+break the 40-flag table's LIVE 40/40 — a refusal that fires on a flag which genuinely works
+is worse than the silent no-op it replaced.
