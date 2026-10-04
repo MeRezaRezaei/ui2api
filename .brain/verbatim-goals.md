@@ -4756,3 +4756,69 @@ answered in a success shape while the transport refuses the same mistake with 40
 implementer to *declare* `-32601`, which already exists at `acp.ts:93`; corrected to use the
 existing constant. **A plan written from memory is a plan with the same failure mode as the
 deferrals this arc keeps closing: it substitutes confident prose for a measurement.**
+
+## ROUND N+183 (2026-10-03) — GOAL 225: EXECUTED THE PLAN, AND THE PLAN WAS WRONG IN FOUR PLACES
+
+I wrote a plan for three gaps and told the operator "did you fix the gap?" — **NO.** All three
+were still open; I had planned and stopped. **A plan is not a fix**, and stopping after authoring
+one is the goal-stop this arc keeps closing in a new costume. Executed as a **full-width wave of
+three L1 siblings** (disjoint files, collision analysis first), then a fan-in.
+
+**THE THREE GAPS ARE NOW CLOSED, MEASURED AT 17 GATES / 283 TESTS, ALL GREEN:**
+`src/hub/runtime.ts` no longer ends in `return \`https://${declaredHost || fallbackHost}\`` — a
+**NAME STANDING IN FOR A URL** — it throws a named refusal. `src/agent/acp.ts` answers an unknown
+JSON-RPC method with `-32601`, not a success-shaped result. `test/skills-refusal-truth.test.ts`
+now DERIVES the `numericFlagRefusal` seam instead of DROPPING it.
+
+**AND THE PLAN WAS WRONG IN FOUR PLACES. EVERY ONE WAS CAUGHT BY A LANE, NOT BY ME:**
+1. The plan's test called `rt.resolveBaseUrl(...)` on a **private** method — it would not compile.
+   I caught this BEFORE dispatching (repo precedent: a cast through `unknown`).
+2. The plan's ACP snippet said `return sendRpc(res, …)` — **but `handle(msg, plugin)` HAS NO `res`**;
+   `res` lives only in the `createServer` closure. **A `ReferenceError`, not a fix.** The lane threw
+   `RpcError` instead, landing on the existing catch at `acp.ts:263` that already emits exactly
+   that envelope — same 200, same id echo, ONE writer, and the same mechanism `initialize` already
+   uses for an unspeakable `protocolVersion`.
+3. **The plan's premise that `test/acp.test.ts` "already drives real JSON-RPC" was FALSE.** Its three
+   existing tests drive the **GENERATED STDIO** server from `src/generator/acp-template.ts` — a
+   **DIFFERENT PROGRAM** from the `src/agent/acp.ts` HTTP server under repair, newline-delimited
+   over stdio, which **cannot observe an HTTP status at all**. `src/agent/acp.ts` had **ZERO
+   coverage**. Following the plan would have **pinned the wrong file and passed green while the
+   defect stood** — the worst outcome this repo has: a green that certifies nothing.
+4. **The plan's fixtures: a lane called the two url-less fixtures "unrealistic". WRONG.** I checked
+   the real registry: **`capabilities/chatglm` (8 capabilities) and `capabilities/tinycms` (1)
+   ship with no `url`**, so the fixtures were modelling a REAL shape and editing them blind would
+   have **hidden a regression**.
+
+**AND THEN I WAS WRONG IN THE OPPOSITE DIRECTION — the alarm I raised was too big.** I told the
+operator two real shipped packages would now refuse at hub load. A second lane showed the impact
+is far narrower: **`PACKAGE_META_FIELDS` contains no `url`**, so every legitimately published hub
+package takes its origin from the action map (candidate #1) and the refusal **never fires** for it;
+`chatglm`/`tinycms` are served from a **DIFFERENT store** and never reach this resolver, and
+`sites/chatglm` / `sites/tinycms` do not exist so neither is hub-publishable. **The refusal bites
+exactly one class: a hub package whose module is a hand-written JS plugin with no manifest url.**
+**So I was wrong twice in opposite directions on the same fact** — once by trusting a lane's
+"unrealistic fixture" claim, once by inflating its consequence. **The lesson is not "trust
+neither"; it is that a blast-radius claim needs its own measurement, exactly like the defect
+claim did.**
+
+**THE SHARPEST EDGE FOUND: PROSE CAN SILENTLY RE-BREAK THE GATE.** The skills lane's first edit
+wrapped `malformed` / `value for` across two lines and **still failed red** — any prose edit in
+those skills can break the gate by wrapping inside a literal. It then quoted the **full real
+refusal**, taken from an actual run (`promptd --port abc`, exit 1), because the gate's thesis is
+that these are refusals a reader actually sees. The bare token would have passed and taught nothing.
+
+**ALSO WORTH RECORDING: a canceled lane's residue was GOOD.** The skills lane died to
+`canceled: parent canceled` — the operator-stop signature, **not a child fault**. Its residue was
+**+229 lines that typechecked clean and whose two new non-vacuity tests PASSED**: the gate half
+was complete and proven, with only the skills half missing. **A dead agent is not a failed agent;
+inventory the residue, verify it, then re-dispatch describing it — never restart blind.** Had I
+discarded it, the gate fix would have been rewritten from nothing.
+
+**KNOWN DEFECT DELIBERATELY NOT FIXED IN THIS COMMIT:** the seam count is **13, not 12**, and the
+13th anchor is a **COMMENT FRAGMENT** (`ANCHOR|"s own honest … // refusal"`) from the JSDoc at
+`src/prompt/http.ts:876-881`. **A gate that can be satisfied by pasting a comment fragment is a
+gate that does not gate.** It is latent only because no skill happens to name that command. I
+established the evidence for the next lane (a faithful `stripJsComments` reimplementation DOES blank
+those lines — only two string-embedded `//` comments survive, correctly — so the fault is either
+the gate's own stripper or a derivation path that bypasses it) and dispatched it **on its own
+evidence rather than bundling it into a green commit.**
