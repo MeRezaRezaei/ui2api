@@ -5090,3 +5090,70 @@ next reader treating my decision as settled fact.
 **VERIFIED AFTER THE BUMP:** validate-packages **298/298** · registry-publish-contract-truth 9/9 ·
 package 4/4 · hub-mirror 4/4 · doc-numbers-truth 17/17 · gate-wiring 52/52 · `tsc --noEmit` clean.
 Pushed: `2bc7a7f..c537dd1` on `main`, plus `v1.1.0-dev.1`.
+
+## ROUND N+189 (2026-10-04) — GOAL 230-233: THE FRICTION HUNT, FOUR HUNTERS, FOUR MUTATION-PROVEN FINDINGS
+
+Operator: *"next is friction"*. Per LAW 6 this is a **friction hunt**, not a park — and the ranking is by
+**blast radius × likelihood × cheapness**, taking the **worst**, not the first-found.
+
+**FOUR READ-ONLY HUNTERS, ONE WAVE, FOUR LENSES** (silent no-ops · gate integrity · doc rot · trust
+boundaries). Collision analysis first: all four were **read-only**, so zero write-write risk.
+
+**THE DISCIPLINE THAT PAID: TWO OF THE FOUR FINDINGS ARE MUTATION-PROVEN, NOT INFERRED.** A gate
+hunter must BREAK the invariant it claims to protect and show the gate still goes green; anything
+short of that is a guess wearing a lab coat.
+
+**FINDING 1 (GOAL 230) — `domFetch` DISCARDS THE ERROR, so a CHALLENGE READS AS SUCCESS.**
+`src/plugin/wigolo-context.ts` — `pageMarkdown` returns `cap(out?.markdown ?? "")` while
+`WigoloFetchOutput` carries `error`/`error_reason`/`challenge_class`/`solve_method`/`http_status`
+and **NONE is read** on that path (`wigolo.ts:395` throws only on `!res.ok`). So `dom.click`,
+`dom.type`, `dom.waitFor`, `dom.extract-full` all return `""` for a **blocked** page. **The sibling
+path already checks it** (`if (out && !out.error …)`) — which is what proves the field is real and
+this is an omission, not a design. **This violates the repo's OWN written rule**: *"If wigolo
+cannot get a real answer either, the result stays ok:false with the named reason… keep the honest
+verdict."* **A bypass tier that reports a challenge as an empty success is worse than no bypass**,
+because the operator stops looking.
+
+**FINDING 2 (GOAL 231) — `/capability/<site>` HAS NO ADMISSION CONTROL.**
+`http.ts:1529-1531` builds a runner with `browser: undefined` for the **20 `shared:false` dispatch
+rows**, each of which calls `launchBrowser` (e.g. `duckduckgo.ts:200-203`) → **N Chrome processes**
+from any local process; the **13 `shared:true`** sites call `newContext()` per request → unbounded
+contexts. `pool.sharedBrowser()` (`pool.ts:574`) is just `ensureBrowser()` — **no queue, no cap**. The
+**504 deadline explicitly does NOT cancel the browser work**. **`/prompt` is already bounded**
+(`pool.acquire` → `pool_saturated`) — the capability route was simply **missed**. **Why this ranks
+above a generic DoS for THIS project:** exhausting the box drives **anti-bot challenges against the
+operator's real logged-in account**, and AGENTS.md records that a challenge on a real account is
+**unrecoverable**. The DoS is the cause; the account damage is the effect.
+
+**FINDING 3 (GOAL 232) — THE KNOB TABLE'S DRIFT COUNT HAS NO BUDGET. MUTATION-PROVEN DEAD.**
+`AGENTS.md:418-419` promises *"Line-exactness is re-measased as a **disclosed count that must not
+regress**."* `test/ci-contract-knob-cites.test.ts:300-310` computes `drift` and **asserts no budget
+on it** — while its two sibling classes hold `UNDOC_BUDGET = 0` and `CITE_BUDGET = 0`. **Executed
+mutation:** a *correct* cite `file-attach.ts:54` → `:1` moved drift **30 → 31**, result
+**pass 11 / fail 0, exit 0**. So **43% of cited lines are already stale**, and the count can reach
+**70/70 silently**. The table's entire reader-facing value is that a reader lands on the right line.
+
+**FINDING 4 (GOAL 233) — A DOC CLAIMS 22, THE TRUTH IS 2. AND THE BLOCK IS UNGATED.**
+`docs/AUDIT.md:91` — `# registry packages: 33 | carrying chat.model: 22`. Re-run verbatim:
+**`carrying chat.model: 2`** (ids `duckduckgo, gemini`). **Cause: GOAL 159's record-class gate**
+(`chatOmittedReason`, `registry.ts:132`) gives a non-`ANSWERS` package **no `chat` key at all** — 20
+of the 22 therefore carry none. **The block survived because `registry-doc-truth.test.ts` (37 tests,
+0 fail) does not gate it.** A corrected number with no stated reason drifts again; **the reason is
+what keeps it true.** Same class: `capabilities/README.md:89` still calls `google-ai-search` one of
+"the 11 builtin chat profiles" after **GOAL 147 withdrew it**.
+
+**VERIFIED CLEAN, so the hunt did not manufacture work** (and this is as valuable as the findings):
+all four hunter-verified gates **FIRE** (a planted phantom cite → exit 1; a wrong-FILE repoint → exit 1
+with 3 failures); **every allow-list in the repo is EMPTY with budget 0** — no grown baseline
+anywhere; `src/registry/install.ts` + `safe-segment.ts` gate the install anchor **and every file key
+before any write**; `store.ts:68-75` gates publish before `mkdirSync`; `session-store.ts:1015`
+refuses zero-auth snapshots before writing; `validStoredAccount:976` blocks traversal slugs;
+`acp.ts:152-177` correctly requires **BOTH** `UI2API_ACP_BIND` and a token for a wider bind; **no
+SSRF found**; AGENTS.md's hand-typed knob figures (70 rows, 5 bare-path, 0 wrong-file) and the
+22=10+12 split **all reproduce**.
+
+**EXECUTED AS FOUR PARALLEL L1s ACROSS DISJOINT FILE REGIONS** — `src/plugin/wigolo-context.ts` +
+its new test · `src/prompt/http.ts` + `test/backpressure-auth-truth.test.ts` ·
+`test/ci-contract-knob-cites.test.ts` + the AGENTS.md knob block · `docs/AUDIT.md` +
+`test/registry-doc-truth.test.ts`. **Zero write-write collision**, which is the only thing that
+may narrow a wave. **Not run by any child: the full suite — the orchestrator owns it.**
