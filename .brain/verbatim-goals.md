@@ -4946,3 +4946,62 @@ MEASURED BY ME, BOUNDED AT 600s. `tsc --noEmit` and `tsc -p tsconfig.test.json -
 --test-timeout=120000`, quoted in `AGENTS.md` as what the script contains) **contradicted the
 script.** **A doc that describes a command in detail is a machine-checkable claim about that
 command** — and this one had been wrong for a day while every per-file gate stayed green.
+
+## ROUND N+186 (2026-10-04) — GOAL 209 CLOSED: A THIRD PARTY'S UPTIME MUST NOT DECIDE THE VERDICT
+
+**GOAL 209 is closed.** The registry-claim gate no longer samples a moving published fact with one
+short-lived request, so it can no longer go red for a third party's uptime.
+
+**THE SPLIT — two failures that have different fixes, separated on purpose:**
+- **The DEFAULT half is HERMETIC and needs NO NETWORK.** It checks **DOC-vs-RECORDED-FACT**, where
+  the recorded fact is a committed, dated measurement (`test/fixtures/registry-world.json`). Eight
+  offline checks that still have teeth: docs must **STATE** a claim (silence is not agreement), no
+  doc contradicts itself, all docs agree on direction, any printed count is **DATED**, all docs
+  print the **SAME** count, every re-derivation command is still dispatched, no doc names a
+  repo/branch the code's default contradicts, and the code's own 404 still names cause + remedy.
+- **The LIVE half stays OPT-IN** behind `UI2API_REGISTRY_LIVE=1` (the idiom
+  `test/install.test.ts:141` already uses) and checks **RECORDED-vs-LIVE**, so drift reports as
+  drift instead of deciding the default suite's verdict.
+- **The consequence, stated in the file itself:** because the network half is opt-in, **the hermetic
+  half has to carry the weight alone.** That sentence is the design's real constraint.
+
+**THE RECORDED FACT IS REAL — AND I VERIFIED IT INSTEAD OF TRUSTING IT.** A committed snapshot is
+exactly the kind of artifact that can be quietly invented, so it got the same treatment as every
+other claim in this arc:
+```
+GET https://raw.githubusercontent.com/MeRezaRezaei/ui2api-registry/master/index.json
+  -> HTTP 200, 7198 bytes
+  recorded sha256: ae84ad952fc676e1a7e10d34061d6d3f0cb24c0397bd8d5af8eeb0ef13ea33b0
+  live     sha256: ae84ad952fc676e1a7e10d34061d6d3f0cb24c0397bd8d5af8eeb0ef13ea33b0   MATCH
+  recorded bytes 7198 == live bytes 7198, entries 33, measuredAt 2026-10-04
+```
+**Byte-for-byte identical to the live registry.** A `sha256` is what makes a "recorded fact"
+checkable at all: anyone can re-take it and see whether the world moved.
+
+**AND I CAUGHT MYSELF BEING WRONG TWICE WHILE VERIFYING IT — BOTH WOULD HAVE BEEN FALSE
+EVIDENCE, WHICH IS WHY BOTH BELONG HERE:**
+1. **I fetched `/main/index.json`, got 404, and nearly reported "the registry is gone".** The
+   default branch is **`master`** — **my URL was wrong, not the registry.** A 404 from a URL you
+   invented is a fact about your URL. **Before reporting an absence, prove you asked the right
+   address** — this is the same shape as round N+184's phrase-match misattribution, one level up.
+2. **My first network-freeness probe wrote a `fetch` stub to a file and then ran the NORMAL command,
+   so the stub never loaded.** That is a falsification which cannot fail, and it would have
+   "confirmed" the main gate was offline-independent while testing nothing. Redone properly with an
+   `--import` preload **plus a control that proves the preload bites** (with preload: `fetch threw`;
+   without: `fetch SUCCEEDED`). **With fetch hard-broken the gate still passes 35/35, identical to
+   with-network.** That is the real evidence. **A control is what separates a falsification from a
+   ritual.**
+
+**THE LANE NEVER REPORTED.** It died as `child_rejected` — **NOT `canceled: parent canceled`**, so
+this was a genuine child failure and not the operator stopping the chat. Per the doctrine that makes
+it a **re-dispatch, not a finding**; but before any re-dispatch the residue was inventoried and
+verified instead of restarted: **+618/−146, tree typechecks clean, 35/35 pass**, and the two
+properties that actually matter — *the snapshot is a real measurement* and *the default gate is
+network-free* — were each established above by my own command. **A dead lane's residue is evidence
+until proven otherwise, and "it never filed a report" is not a reason to throw away +618 lines that
+verify.**
+
+**THE ARCHIVED GOAL SAID "THE DECISION IS NOT MINE TO MAKE UNILESS YOU MAKE IT"** — and under LAW 9
+that framing was itself the bug: a design decision with three options and a named "honest shape" is
+**mine to decide**. I took option (c), the one the archive already called honest, and wrote the
+reasoning down rather than asking.
