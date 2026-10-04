@@ -5043,3 +5043,50 @@ verified per-file (**35/35**) and verified under a broken network (**35/35**) �
 corpus-level gate that no per-file run would surface**, because the violation is a property of the
 CORPUS, not of the file. **A file-level green is not a corpus-level green, and only a corpus-level
 gate can tell you the difference.**
+
+## ROUND N+188 (2026-10-04) — GOAL 229: THE VERSION TAG, AND WHY IT SAYS `-dev`
+
+Operator: *"ok lets push and adjust version tag for justifications"*.
+
+**STATE ESTABLISHED FIRST, NOT ASSUMED:** `v1.0.0` → `999632eb`, and that is **the commit PRODUCTION
+RUNS**. `HEAD` was **34 commits ahead**, `package.json` still said `1.0.0`, and **exactly one thing
+reads that string**: `UI2API_VERSION` (`src/registry/package.ts:18`), which stamps generated package
+metadata at packager time. No test pins it; no doc states it.
+
+**A MINOR BUMP IS EARNED ON THE SEMANTICS, NOT THE COMMIT COUNT.** The 34 commits contain
+user-visible behaviour changes: the CLI now **refuses** unknown flags, malformed numbers and
+companion-less flags instead of silently defaulting; `vault tighten --apply --dry-run` no longer
+quietly **APPLIES** to the credential vault; a failed hub publish leaves **nothing** on disk; a
+wider ACP bind needs **two** keys; the hub **refuses** rather than inventing an origin; ACP answers
+an unknown method with `-32601`. Those are added refusals and a closed write-path — minor, not patch.
+
+**THE VERSION IS NOW `1.1.0-dev.1`, TAGGED `v1.1.0-dev.1`, AND THE SUFFIX IS THE POINT.** None of
+those 34 commits is deployed: production is still `999632eb`, the deploy gate is manual, and npm
+`latest` is still `0.2.0` because publishing was never authorised. **A plain `v1.1.0` would assert a
+release that does not exist, and a tag is a claim that outlives the commit that made it.** This
+project's rule is that an unearned claim is a failure — so the string must not claim what is not
+true. **The suffix is removed by the deploy, not by a decision.**
+
+**`v1.0.0` WAS NOT MOVED, and that was the most important non-action here.** Moving it to `HEAD`
+would have made the tag **a lie about the running system** — and it is the anchor the
+`docs/RECONSTRUCTION-RUNBOOK.md` commit-map procedure reconstructs from. **A tag that lies about
+production poisons the one mechanism built to recover the repo.** Five rounds of this arc have been
+removing exactly that rot from prose; the tag would have reintroduced it in the one place prose
+cannot correct.
+
+**REJECTED, with reasons recorded in `docs/decisions.md` (ADR-004):** plain `v1.1.0` (poisons the
+reconstruction anchor); moving `v1.0.0`; leaving `1.0.0` (**a tree claiming to be `1.0.0` that is not
+`1.0.0`** — the same drift class as a doc claiming a stale count, which is what GOAL 210 caught in my
+own plan doc three rounds ago); bumping and relying on the commit log to say "unreleased" (**the log
+is not read by the consumer; the version string is**).
+
+**ADR-004 ALSO RECORDS WHAT WOULD MAKE IT WRONG**, which is the part an ADR exists for: if this
+project intends `package.json` to track the **last deployed** version rather than the **current
+source**, then `1.0.0` was correct and this is a regression. Measured: its one consumer stamps
+metadata for **the tree being packaged**, so `-dev.1` is right — **and no gate pins the string, so
+reverting is a one-line change with nothing to unpick.** Recording the falsifier is what stops the
+next reader treating my decision as settled fact.
+
+**VERIFIED AFTER THE BUMP:** validate-packages **298/298** · registry-publish-contract-truth 9/9 ·
+package 4/4 · hub-mirror 4/4 · doc-numbers-truth 17/17 · gate-wiring 52/52 · `tsc --noEmit` clean.
+Pushed: `2bc7a7f..c537dd1` on `main`, plus `v1.1.0-dev.1`.
