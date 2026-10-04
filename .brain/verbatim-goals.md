@@ -4631,3 +4631,61 @@ knob-effect-truth 26/26 · doc-numbers-truth 17/17 · assertions-are-counted 9/9
 env-knob-truth 3/3 · `tsc --noEmit` clean on BOTH trees · verbatim P1..P4 · goals P1..P5 ·
 **every one of the anchors traced from a skill back to a real source file** (`acp.ts`,
 `profile.ts`/`install.ts`, `cli.ts`) · `/opt/ui2api` still **999632eb** · service active.
+
+## ROUND N+181 (2026-10-03) — GOAL 223: THE ACP SURFACE IS NOW AUTHENTICATED, and a wider bind needs TWO keys
+
+The largest recorded gap: a JSON-RPC surface that **executes tools** — `tools/call` drives a
+real Chrome with the user's **logged-in** session — with **no credential at all**. Its own bind
+refusal admitted it: *"with no auth on this surface, no credential to stop them."*
+
+- [x] **`UI2API_ACP_TOKEN`, mirroring the DAEMON and not the hub — and the choice is arguable
+  ENOUGH that it was recorded rather than assumed.** `resolveAcpToken` is
+  `opts.token ?? process.env[ACP_TOKEN_ENV] ?? ""`; the check is a single
+  `if (token && req.headers.authorization !== \`Bearer ${token}\`)`. **Unset ⇒ no credential
+  is demanded**, exactly the daemon's `auth: "token" | "localhost-only"` posture
+  (`src/prompt/posture.ts`). The hub was **deliberately not** mirrored: the hub demands a token
+  *even when unset*, so copying it would have silently made the ACP surface stricter than every
+  sibling and broken its passing tests. **Matching the nearest sibling is a decision with a
+  reason, not a default.**
+- [x] **THE GATE IS FIRST IN THE HANDLER — ahead of the route check, the method check, the body
+  read and the tool router**, so a refused request has executed **nothing**: no page opened, no
+  tool dispatched, no recipe replayed. The stated reason is the one that matters: *an auth gate
+  placed after routing would still answer a scanner with a route-shaped 404, which is a map of
+  this surface handed out for free.* **A gate's position is part of its security property.**
+- [x] **A WIDER BIND NOW REQUIRES TWO KEYS — strictly stronger than either sibling.** The bind
+  refusal is reached unless `UI2API_ACP_BIND` names the requested host **AND** a token is set
+  (`credentialed`). The message states the distinction precisely: the knob names it, so the
+  bind is what you asked for — *but no credential is set, and this port executes tools.* So the
+  insecure combination (wide bind, no credential) is **unreachable**, and the honest
+  alternative is named: keep loopback and reach it through a tunnel.
+- [x] **The token is never logged, echoed, or placed in an error** — the refusal names the env
+  var and nothing else, so a refusal body is safe in a client log or a bug report.
+  **`error-redaction` 59/59.**
+- [x] **Part 2 — the silently-inert bind knob is threaded through.** `serveInstanceAcp`
+  passed no `bindHost`, so `hub run --acp` **always** bound loopback and `UI2API_ACP_BIND` did
+  nothing there: an operator exports it, sees no change, and concludes the knob is broken.
+  **The silent-no-op class, tenth appearance in this arc, and the first one on a knob this repo
+  had just documented and gated.**
+
+**THREE LANES IN THIS ARC HAVE NOW CLAIMED A CLEAN BOX AND BEEN WRONG.** This one left **9
+scratch-profile Chrome orphans** (117 → 22 after I killed them) while reporting cleanup. That is
+the third time, after two in the ACP round. **The ownership discipline is otherwise excellent** —
+this lane, like the last two, correctly identified listeners and Chrome belonging to OTHER lanes
+and left them alone rather than reporting a false clean — **so the failure is specifically
+about its own children.** The practice has converged; the self-audit has not.
+
+**THE VERIFIER'S REPORT WAS TRUNCATED MID-SENTENCE**, so **every security claim above was
+verified by reading the source directly rather than accepted**: the read shape, the
+`if (token && ...)` gate, its position as the first statement in the handler, the two-key bind
+condition, and the redaction suite. **On a security change, a truncated report is not evidence
+— and the discipline that caught it is the same one that has been running for eleven rounds.**
+
+**MEASURED AT FAN-IN (mine, from source):** acp 3/3 · acp-call-tool 2/2 · plugin 6/6 ·
+error-redaction 59/59 · registry-contract-hub-truth 7/7 · hub 11/11 · `tsc --noEmit` clean on
+BOTH trees · zero scratch orphans after cleanup · chrome back to the 22 baseline · the only
+remaining listener identified as **not mine** and left running.
+
+**STILL OWED:** the `AGENTS.md` row for `UI2API_ACP_TOKEN` — `knob-effect-truth` A1 will demand
+it the moment it is read, and **the refusal literals (`unauthorized:`, `refusing to bind the
+ACP server to`) will make `skills-refusal-truth` demand the anchor in any skill naming that
+knob.** Both are one doc row away from a red build, which is the correct way round.
