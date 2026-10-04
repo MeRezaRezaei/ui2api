@@ -5432,3 +5432,78 @@ runner CALLS the owner"** (14 pass / 4 fail), restoring returned 18/18. **That g
 typescript file under `src/`, so "typed in exactly one place" is a real property rather than a claim
 about one file** — and it strips PROSE first, so a comment cannot trip a pin meant for code, because
 **a comment is not a second owner.**
+
+## ROUND N+192 CLOSED (2026-10-04) — THE PLAN IS EXECUTED IN FULL: ALL FIVE ITEMS, `2361 | 2350 | 0 | EXIT=0`
+
+**THE PLAN WAS `docs/ACTIVE-WAVE.md`, and every item on its single reconciled OPEN list is closed.**
+Not by assertion — each closure names the gate, and each gate was **mutation-proven in both
+directions by me**, because **nine lanes died in this wave** (`child_rejected`, external) and a dead
+lane leaves work with no report and no tests anyone ran.
+
+**THE HEADLINE IS NOT ANY ONE FIX — IT IS THAT THE BRIEF WAS WRONG TWICE, AND A LANE CAUGHT IT.**
+Item 2's premise was *"the comment says otherwise"*; the comment was **true** and the second owner
+was `araprat.ts`, not the matcher — which is why item 3 existed separately. And GOAL 238's premise was
+*"publish sends a display name and 400s"*; the lane **measured that false** (`buildPackage` stamps
+`ui2api-site-<host>`, the real path answers `200 {"ok":true}`, and the `metadata.json` the command
+reads is the one `buildPackage` just wrote). **What it found instead was worse**: `host` reached three
+`resolve()` seams unvalidated and `hub publish ../../evil` was **proven** to write **outside the
+staging root**, because `pkgRoot` defaults to `<cwd>/data` — **the live session vault holding real
+credentials**. A lane told to fix a 400 instead found a credential-adjacent path traversal. **The
+brief being wrong was worth more than the brief being right.**
+
+**NINE DEATHS IS A DISPATCH DEFECT, NOT BAD LUCK, AND IT HAS A SHAPE.** Every lane that died had a
+**broad** prompt — "read this in full", "do exactly this in this order", six numbered obligations. The
+two that left residue had already done their analysis and died in the long tail **writing prose about
+what they did**. Every re-dispatch was rewritten with **"work briskly, keep it small, commit EARLY"**
+and a hard reading list, and **those are the four that landed** (items 1, 2, 3, 5, plus GOAL 238
+finished by hand). **A dead lane costs more the longer it is allowed to deliberate.**
+
+**ITEM 1's PROOF IS THE ONE I WOULD REUSE EVERYWHERE: A NEGATIVE CONTROL, NOT A MUTATION.** The
+guard's whole purpose is to fire when the browser cannot launch — so forcing that condition
+(`UI2API_CHROME_PATH=/nonexistent/chrome UI2API_ATTACH_PORT=1`) is the only honest way to see it work.
+Result: **`skipped 0`** and a **named** verdict (*"browser not launchable via the ui2api-ladder seam —
+classified launch-regression … this is the launchability guard, not the test body"*). **And the
+no-skip property is now an assertion, not a promise**: the gate collects every `t.skip` the guard makes
+and asserts the list is empty. **A guard that can silently skip would re-create the very defect the
+item exists to close.**
+
+**ITEM 2 MADE THE SENTENCE DERIVABLE, AND THE REWORD THAT PROVES IT.** `NO_ANSWER_REFUSAL_CLAUSE`
+(`error-redaction.ts:103`) is the owner; the emitter renders it through a `{clause}` hole (`:118`);
+`NO_ANSWER_REFUSAL_RE` is **computed** from it (`:131-132`); `verification-class.ts:44` **imports** it.
+**Four homes became one.** Rewording the owner turned both files red — **which is the whole item**:
+previously a reword left the matcher matching nothing with everything green.
+
+**THE PROSE-STRIPPING RULE NOW HAS THREE INDEPENDENT INSTANCES**, which is what makes it a convention
+rather than a coincidence: a gate searching for `resolve(` matched **the guard's own doc comment**
+that *quotes* `resolve(pkgRoot, "packages", host)` to explain the defect, and reported the gate as
+misplaced. Same rule, same stated honest limit — **a trailing `//` on a code line is not stripped,
+which OVER-reports, the safe direction.** A comment quoting code is not code.
+
+**ITEM 5's CONSUMER IS WIRED, BECAUSE A CONSUMER NOTHING INVOKES IS STILL INERT** — and it is
+deliberately **not** the session-resume script the plan warns about. Its sharpest judgement was a
+**refusal to check**: **no count, no sha-existence, no set-membership**, because §2.1 records the count
+prose was **false** before 2026-10-01 — so a count pin would **re-encode the very defect it exists to
+catch**, and those facts need the repositories, not the file. It also corrected my brief twice: the
+**`private-full` map has NO header at all** (a bare sha column), so the orientation check applies only
+to `public-sanitized`.
+
+**THE LEDGER WAS THE LAST ROT, AND IT WAS MINE.** `docs/ACTIVE-WAVE.md` ended on a heading reading
+**"OPEN — ONE LIST, the next wave starts at #1"** while every item beneath it was closed. Leaving it
+would have recreated **exactly the duplicated-list rot the file was reconciled on 2026-10-03 to
+eliminate**, so the stale list was removed, the heading corrected, and the file now ends on an
+explicit **"OPEN — NONE"**. **Every closure kept its trace**, because the file's own rule is that *an
+item deleted without a trace is an item that gets re-opened*.
+
+**AND THE LAST THREE FAILURES WERE MINE, CAUGHT BY GATES BUILT FOR EXACTLY THEM.** Six knob cites went
+stale because **my own** GOAL 238 comment block moved the lines they point at — the **second**
+occurrence of this exact read-after-write hazard in two rounds, and `DRIFT_BUDGET = 0` turned a
+silently-wrong table into a **named** failure both times, which is the whole argument for a budget of
+**zero** over a disclosed count. And my ledger prose carried two bare per-file counts, which the repo
+treats as **claims that rot**; both were replaced with the instruction to read the number from a run.
+
+**ONE MORE THING WORTH NAMING: MY OWN MUTATIONS MISFIRED TWICE, AND BOTH TIMES THE GATE WAS RIGHT.**
+I "proved" a second owner was ungated by mutating the wrong test file; and I "proved" an ordering
+invariant by inserting a guard *before* the line, which moves it **up**, so it correctly stayed green.
+**A mutation that does not fire is a question about the mutation first** — the same rule this repo
+states as *"mutate what the gate PINS, and if it still does not fire, read the gate before touching
+anything else."*
