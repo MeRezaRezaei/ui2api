@@ -99,3 +99,5 @@ L2 agent ui2api-operate-xvfb-claim-fix | LEVEL L2 | rung EXECUTE | parent L0 | a
   - start time: 2026-10-04T01:16:48+02:00 · first-action (this line) timestamp: 2026-10-04T01:16:48+02:00
 
 | 2026-10-04 04:50:58Z | L2 | EXECUTE | L0 | ACP surface trust posture: auth gate on src/agent/acp.ts + UI2API_ACP_BIND plumbing in src/hub/serve.ts | started 2026-10-04T04:50:58Z (first action = this registry append, ts 2026-10-04T04:50:58Z) |
+2026-10-04T07:13:30+02:00 | agent=l2-acp-token-row | LEVEL=L2 | rung=EXECUTE | parent=L0 | artifact=AGENTS.md:UI2API_ACP_TOKEN row (+ test/knob-effect-truth.test.ts EXPECTED_TRUST name) | start=2026-10-04T07:13:30+02:00 | first-action=registration
+2026-10-04T07:15:07+02:00 | agent=l2-serve-acp-bind | LEVEL=L2 | rung=EXECUTE | parent=L0 | artifact=src/hub/serve.ts — `serveInstanceAcp` threads neither bindHost nor token, so `UI2API_ACP_BIND` (+ possibly `UI2API_ACP_TOKEN`) is silently inert on the `hub run --acp` path | start=2026-10-04T07:15:07+02:00 | first-action=registration (this append)
