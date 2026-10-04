@@ -5375,3 +5375,60 @@ that reconciles.**
 `src/cli.ts` + hub tests. **Zero write-write collision by construction**, which is the only thing that
 may narrow a wave. **No lane runs the full suite — the orchestrator owns it**, because that is
 precisely how last round's two corpus-level reds surfaced after four lanes went green per-file.
+
+## ROUND N+192 INTERIM (2026-10-04) — FIVE LANES DIED, AND THE DEATHS TAUGHT THE DISPATCH MORE THAN THE FIXES DID
+
+**FIVE of the five first-wave lanes returned `child_rejected`** — items #1, #2, #3, #5 and GOAL 238.
+**Not one operator stop: this is the external failure the wave file already records from an earlier
+session** ("Three lanes died across the session (`child_rejected`, external — not an operator
+stop)"). **So the death rate here is 5/5, and the residue split was:**
+
+| lane | residue | outcome |
+| --- | --- | --- |
+| **#3 araprat** | **COMPLETE** — folded onto `gated.ts:38`, plus a 177-line gate | verified by me, **committed** |
+| **GOAL 238** | **substantive + surprising** — see below | re-dispatched to finish |
+| **#2 matcher** | **the core was already right** | re-dispatched for the test copies + gate |
+| **#1 browser guard** | **nothing at all** | re-dispatched, scope cut |
+| **#5 runbook consumer** | **nothing at all** | re-dispatched, scope cut |
+
+**THE CORRELATION IS THE FINDING: EVERY LANE THAT DIED HAD A BROAD PROMPT, AND THE TWO THAT LEFT
+RESIDUE HAD DONE THEIR ANALYSIS BEFORE DYING.** Item #3 read its three files, decided the fold, wrote
+the code and the gate — then died reporting. Item #2 had already landed the *import* that is the
+entire point of the item. **The lanes die in the long tail, after the hard part, while writing prose
+about what they did.** So every re-dispatch was rewritten with **"work briskly, keep the change
+small, commit EARLY"** and a **hard reading list** instead of *"read this in full"*. **A dead lane
+costs more the longer it is allowed to deliberate.**
+
+**GOAL 238's DEAD LANE DID THE MOST VALUABLE THING IN THIS ENTIRE SESSION, AND IT ALSO
+DISPROVED ITS OWN BRIEF.** I had passed on the friction hunter's finding that `hub publish <host>`
+400s because it sends `metadata.json`'s **display name**. **The lane measured that false**:
+`buildPackage` (`src/registry/package.ts:85`) stamps `name: \`ui2api-site-${host}\``, the real
+`buildPackage` → `PUT /api/packages` path answers **`200 {"ok":true}`**, and the `metadata.json` the
+command reads at `:1076` is **the one `buildPackage` just wrote into the staging root**, not any
+`capabilities/<id>/metadata.json`. **So the finding I recorded as fact last round was wrong**, and a
+lane that was told to fix it is the reason I now know that.
+
+**WHAT IT FOUND INSTEAD IS WORSE, AND IT IS A CREDENTIAL-ADJACENT PATH TRAVERSAL.** `host` reached
+**three `resolve()` seams unvalidated**, and the lane **PROVED it over this repo**:
+`hub publish ../../evil` wrote both files **outside the staging root entirely**
+(`dir.startsWith(pkgRoot + "/")` was false), because `pkgRoot` **defaults to `<cwd>/data` — the LIVE
+SESSION VAULT holding real credentials** — so a `../..` host wrote its pair **BESIDE the vault**,
+outside both `<dataDir>/packages` and `<dataDir>`. A third seam let a publish **read an
+action-map from anywhere on the box**.
+
+**AND IT CHOSE THE CALLER OVER THE GATE, for a reason worth preserving:** GOAL 121 (hub store) and
+GOAL 113 (registry install) both gate through the **shared** `src/registry/safe-segment.ts`
+*precisely so the seams cannot drift*. Loosening `assertSafePackageSegment` to accept `../..` would
+**trade a proven path-traversal defence for a cosmetic fix** — in the one module whose own header
+names three ways the previous segment-shape drift produced real escapes. **This is the third seam
+taking the same shared definition, which is what that module exists to make possible.**
+
+**ITEM #3 IS CLOSED AND I COMMITTED IT AS FAN-IN (`14bb4ad`), with the evidence being MINE and not
+the dead lane's** — because a dead lane leaves work with no report and no tests anyone has run:
+tsc clean on both projects · `mutating-capability-postcondition` **18/18** · `capability-dispatch`
+**31/31** · `restriction-markers` **7/7** · and **mutation proven by re-introducing the private
+builder**: the gate fired with **"no runner keeps a private login-gated builder; every login-gated
+runner CALLS the owner"** (14 pass / 4 fail), restoring returned 18/18. **That gate scans EVERY
+typescript file under `src/`, so "typed in exactly one place" is a real property rather than a claim
+about one file** — and it strips PROSE first, so a comment cannot trip a pin meant for code, because
+**a comment is not a second owner.**
