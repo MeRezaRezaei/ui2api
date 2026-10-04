@@ -5005,3 +5005,41 @@ verify.**
 that framing was itself the bug: a design decision with three options and a named "honest shape" is
 **mine to decide**. I took option (c), the one the archive already called honest, and wrote the
 reasoning down rather than asking.
+
+## ROUND N+187 (2026-10-04) — GOAL 228: THE FIX WAS A LOOPBACK URL, NOT AN ALLOWANCE
+
+**Committing the GOAL 209 split turned the suite RED, and the gate that caught it was right:**
+`test/host-independence-gate.test.ts` GOAL149(b) — *"no unit test reads the real machine outside the
+named allow-list"* — naming `registry-doc-truth.test.ts:1374` for reaching `https://example.invalid/`.
+
+**THE LINE IS WORTH KEEPING, and that is why the obvious fix is wrong.** It is a **NON-VACUITY
+PRECONDITION**: without it, *"the default lane passes with fetch disabled"* could be satisfied by a
+stub that silently no-ops, while a gate quietly still used the network. **The gate was right that
+the line reaches a non-loopback host, and right that a unit test must not.**
+
+**SO THE FIX WAS NEITHER "delete the probe" NOR "allow-list it" — it was to ask what the probe is
+actually proving.** `withNetworkDisabled` replaces `globalThis.fetch` with a stub that **throws on
+ANY call; the host is never inspected.** So `fetch("http://127.0.0.1:1/")` throws the identical
+`network disabled` error, the `/network disabled/` match still holds, and the gate's own remedy
+text — *"serve it from a loopback fixture"* — is satisfied. **One token changed; the property
+proven is unchanged; no allowance opened.**
+
+**WHY THE ALLOW_LIST WAS THE WORSE FIX, stated so the next lane does not reach for it:** an
+allowance is `file:line` scoped with a named reason, and its LIVENESS rule prunes entries that stop
+covering a violation. That is good machinery — **but spending it here would permanently except the
+one line whose entire purpose is to assert the network is unreachable.** **An allowance should pay
+for a check that genuinely cannot be expressed otherwise; this one could.**
+`test/install.test.ts:141`'s idiom was the precedent the GOAL 209 work leaned on, and the lesson
+is that **an idiom borrowed for "make it opt-in" does not automatically transfer to "make it
+loopback".**
+
+**AFTER: `2322 tests | 2311 pass | 0 fail | EXIT=0`** — measured by me, bounded at 600s.
+Note the **duration fell 323s -> 115s** across these rounds: the hermetic registry lane removed the
+opt-in network probes' contribution to the default run. **A gate that no longer depends on a third
+party is also a gate that stops costing wall-clock.**
+
+**THE GENERAL SHAPE, which is the fourth time this arc has hit it:** the GOAL 209 restructure was
+verified per-file (**35/35**) and verified under a broken network (**35/35**) — and **still broke a
+corpus-level gate that no per-file run would surface**, because the violation is a property of the
+CORPUS, not of the file. **A file-level green is not a corpus-level green, and only a corpus-level
+gate can tell you the difference.**
