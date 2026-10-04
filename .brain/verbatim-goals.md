@@ -5507,3 +5507,35 @@ invariant by inserting a guard *before* the line, which moves it **up**, so it c
 **A mutation that does not fire is a question about the mutation first** — the same rule this repo
 states as *"mutate what the gate PINS, and if it still does not fire, read the gate before touching
 anything else."*
+
+## ROUND N+193 (2026-10-04) — THE PLAN RE-READ: IT IS ALREADY EXECUTED, SO THE PLAN SAYS WHAT COMES NEXT
+
+Operator repeated: *"the full plan is given to you, you set the goal as the plan and do it in full."*
+**I did not restart, and I did not ask which plan — I CHECKED WHETHER THE PLAN HAD CHANGED**, because
+re-running a completed plan is the failure mode `docs/ACTIVE-WAVE.md` exists to prevent. Measured:
+the only recently-modified files are the ones **I** edited last round (`AGENTS.md`, `package.json`,
+`docs/ACTIVE-WAVE.md`, this file), the tree is clean, everything is pushed, and the ledger still ends
+on **`## OPEN — NONE`**.
+
+**SO THE PLAN IS EXECUTED IN FULL — 2361 tests | 2350 pass | 0 fail | EXIT=0 — and the plan's OWN next
+sentence is the instruction:** *"The next wave starts by hunting NEW friction rather than by
+re-reading this list."* **That is the plan as it now stands, so that is what the goal was set to.**
+
+**THE FOUR LENSES THE LAST HUNT NEVER COVERED, chosen so the hunt cannot re-find what it just closed:**
+concurrency/resource-lifecycle/races · verdict honesty (the project's core "no fabricated traffic"
+invariant) · input-validation and parse safety at every boundary · test quality (gates that cannot
+fire). **A hunt that re-runs yesterday's lenses produces yesterday's findings**, which is how a wave
+starts spending its budget re-confirming work that is already closed.
+
+**AND A FIFTH LANE THAT DOES THE OPPOSITE JOB: A REGRESSION CHECK, not a hunt.** Nine lanes died last
+wave, so *every* closure's evidence was mine and every gate mutation-proven by hand. **A fix verified
+once by the person who wrote it is not a verified fix — it is a claim with a green number attached.**
+So one lane re-verifies all six closures from scratch, including re-running the forced-unlaunchable
+browser for item #1 and re-checking that `test:unit` still begins with a runner and names exactly the
+test files on disk. **It is explicitly forbidden to re-open or rewrite anything** — report only — so it
+cannot become a sixth rewrite wave.
+
+**THE DISCIPLINE CARRIED IN, LEARNED FROM NINE DEATHS:** hunters are read-only and reported cleanly
+last time, but implementation lanes died in proportion to prompt breadth. **So implementation prompts
+this round get a hard reading list, "work briskly, commit EARLY", and `package.json` stays MINE alone**
+— the one owner per file that last wave's clobber proved is not a formality.
