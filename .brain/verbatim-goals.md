@@ -4689,3 +4689,70 @@ remaining listener identified as **not mine** and left running.
 it the moment it is read, and **the refusal literals (`unauthorized:`, `refusing to bind the
 ACP server to`) will make `skills-refusal-truth` demand the anchor in any skill naming that
 knob.** Both are one doc row away from a red build, which is the correct way round.
+
+## ROUND N+182 (2026-10-03) — GOAL 224: A LANE DISPROVED THE GAP I BRIEFED IT ON, and that is the round's best result
+
+I briefed a lane that `serveInstanceAcp` does not thread `bindHost`, so `UI2API_ACP_BIND` is
+**silently inert** on `hub run --acp`. I had "measured" it myself — `serve.ts:9-11` passes
+neither `bindHost` nor `token`. **I was wrong, and the correction is worth more than the fix
+would have been.**
+
+**THE TRUTH, established three ways:**
+- `resolveAcpToken(opts?)` is `opts ?? process.env[ACP_TOKEN_ENV] ?? ""` and
+  `resolveAcpBindHost(requested?, token?)` is `requested ?? process.env[ACP_BIND_ENV] ?? …` —
+  **the env fallback lives INSIDE the resolvers**, so a caller passing nothing still resolves
+  both knobs. `runServer` calls exactly those two (`acp.ts:185`, `:189`).
+- `runServer` has **exactly ONE caller** in the tree (`src/hub/serve.ts:10`, from `cmdHubRun
+  --acp` at `cli.ts:1042`) — `src/generator/generate.ts:39`'s `runServer` is an **unrelated
+  function** speaking stdio, and I had conflated the two names. **So there is no second path
+  whose resolution could disagree.**
+- Proved at the **kernel**, not from the server's own log: imported the real `serveInstanceAcp`
+  and read `/proc/net/tcp` (`0A` = LISTEN, hex reversed), deliberately **so a cosmetic print
+  could not fake the result**. Both env unset → `["127.0.0.1"]`; bind `0.0.0.0` with no token →
+  **refused before the socket**; bind `0.0.0.0` **with** a token → `["0.0.0.0"]`.
+
+**SO THE CHANGE IS A COMMENT, AND THAT IS THE CORRECT DELIVERABLE.** It records that env is the
+single source, names the resolver, and carries the measurement — so **the next reader who spots
+"no `bindHost`" does not re-derive this same false defect a third time.** Verified
+comment-only by me: every added line begins with a comment opener, and `tsc` is clean.
+
+**"THREADING WOULD HAVE BEEN A COSMETIC EDIT DRESSED AS A FIX"** — and that is precisely the
+failure mode this arc has been closing in a different costume. The silent-no-op class has been
+a *real* defect ten times here; **the eleventh report was a false positive, and the only reason
+it surfaced is that the lane was told to determine WHICH CASE it was rather than to fix
+something.** A brief that said "fix the inert knob" would have produced a redundant parameter
+and a commit message claiming a fix.
+
+**THE CONVICTION IS EXACTLY WHERE THE ERROR WAS.** I had "measured" the absence of a parameter
+and treated that as the absence of the behaviour. **Reading a call site proves what is passed,
+never what happens.** The lane read the resolvers and proved it at the kernel.
+
+**ALSO REPORTED, NOT ACTED ON, AND IT IS RIGHT NOT TO ACT:** `isLoopback` accepts only
+`127.0.0.1`/`localhost`/`::1`, so `UI2API_ACP_BIND=127.0.0.2` — a real loopback address under
+RFC 1122's `127.0.0.0/8` — is **refused without a token**. **It fails SAFE, and the `AGENTS.md`
+row documents exactly those three values**, so code and doc agree; widening it would be a
+behaviour change contradicting the row. **A conservative mismatch is not a defect.**
+
+**AND THE DOC LANE FOUND ROT IN A ROW THIS ARC ADDED A ROUND EARLIER.** The `UI2API_ACP_BIND`
+row claimed *"no auth at all … there is no token check to find"* — **falsified by the very knob
+being documented beside it.** Corrected, and critically, **with a note that the wording was
+stale rather than silently rewritten**, so the next reader sees why the sentence existed and
+that it no longer holds. It also chose the **`file:line` name-constant cite over a bare-path
+cell** — the shape the table already documents for such knobs — so the row adds **0 to drift**
+instead of moving the pinned bare-path figure from 5 to 6. **70 rows, 70/70 file-correct, 0
+wrong-file, 5 bare-path cells, drift 30.**
+
+**MEASURED AT FAN-IN (mine):** knob-effect-truth **23/26 → 26/26** · ci-contract-knob-cites 11/11 ·
+skills-refusal-truth 4/4 · env-knob-truth 3/3 · doc-numbers-truth 17/17 · gate-wiring 48/48 ·
+registry-contract-hub-truth 7/7 · hub 11/11 · hub-runtime 3/3 · acp 3/3 · `tsc --noEmit` clean ·
+verbatim P1..P4 · goals P1..P5 · **the serve.ts change verified comment-only by me**.
+
+**THE PLAN FOR WHAT REMAINS IS WRITTEN AND COMMITTED** (`docs/superpowers/plans/2026-10-04-acp-and-claim-truth.md`),
+three independent tasks, each cited to the line it was measured at:
+`runtime.ts:117-118` (a guessed origin — a name standing in for a URL, zero tests),
+`skills-refusal-truth`'s dropped numeric seam, and `acp.ts:380` (an unknown JSON-RPC method
+answered in a success shape while the transport refuses the same mistake with 404/405).
+**Self-review of the plan against source caught a plan error before commit** — it instructed the
+implementer to *declare* `-32601`, which already exists at `acp.ts:93`; corrected to use the
+existing constant. **A plan written from memory is a plan with the same failure mode as the
+deferrals this arc keeps closing: it substitutes confident prose for a measurement.**
