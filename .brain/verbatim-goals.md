@@ -5539,3 +5539,78 @@ cannot become a sixth rewrite wave.
 last time, but implementation lanes died in proportion to prompt breadth. **So implementation prompts
 this round get a hard reading list, "work briskly, commit EARLY", and `package.json` stays MINE alone**
 — the one owner per file that last wave's clobber proved is not a formality.
+
+## ROUND N+193 HUNT RESULTS (2026-10-04) — 14 NEW FINDINGS, RANKED WORST-FIRST, AND THE REGRESSION CHECK IS CLEAN
+
+**FIRST, THE NEGATIVE RESULT, WHICH IS WHAT MAKES THE POSITIVE ONE TRUSTWORTHY: THE REGRESSION CHECK
+FOUND NOTHING BROKEN.** All six closures from last wave re-verified from scratch by a lane forbidden
+to rewrite anything: item #1's forced-unlaunchable browser again gives **`skipped 0`** with a named
+verdict; the no-answer clause literal is in **exactly one file under `src/`**; araprat has **zero**
+local gated builders; the commit-map consumer answers **0 / 1 / 1** for good / flipped-header /
+malformed-row; both body caps refuse 413 and are never parsed. `check:verbatim` **P1..P4 (200 blocks =
+200 rows)** and `check:verbatim:goals` **P1..P5** both pass; **182 test files named = 182 on disk**,
+runner prefix intact. **AND it confirmed that GOAL 238's comment-stripping is LOAD-BEARING**: in raw
+source `buildPackage(` sits at offset **348** while the anchor is at **4012** — the comment really does
+reproduce the trap it was fixed for. **A fix verified once by the person who wrote it is a claim with a
+green number attached; this is the second pair of eyes that makes it a fact.**
+
+**THE FOUR HUNT LENSES EACH FOUND REAL DEFECTS, AND NOT ONE OF THEM RE-FOUND A CLOSED CLASS** — which
+is the evidence that the lens rotation worked. Ranking, worst first:
+
+**1. `src/prompt/pool.ts:1008` — `worker.busy = false` is set BEFORE the usability probe (`:1015`) and
+before `drainWorker` (`:1036`).** During that window — up to `WORKER_PROBE_TIMEOUT_MS` = **5s** — a
+concurrent same-site `acquire()` at `:736` matches `!w.busy`, takes the worker, and `release()` then
+`discardPage()`s it **under that request** *and* hands the same object to a queued waiter. **Two
+requests on one tab**, which is the exact residue class ROUND N+104 forbids. Parallel same-site agents
+are the documented common case, so likelihood is high and the blast radius is a wrong answer attributed
+to the wrong tab.
+
+**2. `src/plugin/wigolo-context.ts:394` and `:416` — `?? { ok: true }` INVENTS A SUCCESS.** When the
+wigolo daemon answers `domFetch` successfully but its `action_results` carry no `paste`/`keys` entry
+(selector matched nothing, action skipped, version skew), the plugin returns `{ok:true}` and the caller
+believes the text was pasted or the keys were pressed. **The native tier beside it returns the honest
+`{insertedChars}` / `{pressed: keys}` — so the two tiers disagree and the wigolo tier is the liar.**
+**This is a FABRICATED SUCCESS: the project's core "no fabricated traffic" invariant, in a surface the
+existing gate cannot see** (`capability-untested-critical-path.test.ts` scans `src/capabilities` only).
+
+**3. `test/test-timeout-discipline.test.ts:203` — THE TIMEOUT GATE IS BLIND, mutation-proven.** It reads
+`code.slice(c.end, c.end + 1200)` and asks `/\.kill\(/`, so **a `spawn` that is never killed is vouched
+for by a DIFFERENT child's kill 40 characters away.** Measured: `scanSource` returned **`[]`** for an
+unbounded spawn, and again for a kill 1400 chars later. **That is the one class this gate exists for** —
+an unbounded spawn in `test/` that hangs the suite.
+
+**4. `src/runtime/profile-ingest.ts:241` — OPTIONAL CHAINING GUARDS ABSENCE, NOT WRONG TYPE.**
+`prefs?.account_info?.find(...)` throws `account_info.find is not a function` on a scalar
+`account_info`, **reproduced live**. Its callers (`profile-scan.ts:534`, `xhost-capture.ts:230`) sit
+**after the temp copy but BEFORE the vault write**, so `profile add-all` **aborts mid-loop with earlier
+accounts already on disk — a partial write.** No gate.
+
+**5. `src/prompt/pool.ts:945` — `restartBrowser()` does `this.workers = []` with NO `driver.close()`.**
+In attach mode (the documented production posture) the browser is deliberately not closed, so every
+worker context stays open in the operator's own Chrome **forever**, untracked by `/status`, and
+`close()` never reaches them — and the abandoned request's later `release()` still finds its page
+answering, so `drainWorker()` hands an **UNTRACKED** page to a waiter and live pages exceed `max`.
+
+**6. `src/prompt/openai.ts:1390` — the `/v1` body reader lacks the object gate `http.ts:738` already
+has.** Body `null` → `resolve(JSON.parse(raw))` then `Boolean(body.stream)` → unhandled `TypeError` →
+**500 instead of the named 400.** The GOAL 145 defect class, unfixed on this path.
+
+**ALSO WORTH NAMING, all cheap and all mutation-relevant:** `src/plugin/wigolo-context.ts:193` has a bare
+`catch {}` on the vault snapshot read, so an **unreadable session silently runs logged-out** while the
+caller believes it drove the stored session — **every runner refuses loudly there; the plugin does not.**
+`registry.ts:983` passes any string through as a package `status`, so `status:"verified"` with **no
+record** is published as an earned classification. `cli.ts:614` `JSON.parse`s `--cookies` with no
+`Array.isArray`, and `browser-session.ts:112` then swallows the non-array, so cookies are **silently
+ignored** — a wrong answer rather than a crash. `pool.ts:566` is the only `Number(process.env…)` without
+an `isFinite` check. `browser.ts:537` throws with the detached Chrome **un-killed** (`killGroup` is
+registered at `:546`, after) — a failure that **holds the ProcessSingleton lock and refuses every later
+`chrome start` until a manual pkill.** `chrome-daemon.ts:258/335` is a status-then-spawn TOCTOU with a
+**non-atomic `writeFileSync`**, so two starts can record the **dead** child's pid as `origin:"spawned"`,
+making the live Chrome unstoppable.
+
+**AND TWO GATES THAT CERTIFY A PRIVATE COPY INSTEAD OF THE REAL PREDICATE** — the subtlest class found:
+`capability-untested-critical-path.test.ts:412`'s `isGuarded` is a **re-implementation**, so weakening
+only the REAL corpus predicate at `:353` left the "mutation proof: the wall guard is load-bearing" test
+**green**; and its `CHAT` list at `:339-342` is **ten hand-typed names**, so a NEW chat runner carrying
+the defect passes (**measured: exit 0, 12 pass / 0 fail**), while the sibling `listConversations` pin at
+`:434` already derives from `runnerFiles()` — **the fix is modelled one line away, in the same file.**
