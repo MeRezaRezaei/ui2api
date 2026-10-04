@@ -5157,3 +5157,74 @@ its new test · `src/prompt/http.ts` + `test/backpressure-auth-truth.test.ts` ·
 `test/ci-contract-knob-cites.test.ts` + the AGENTS.md knob block · `docs/AUDIT.md` +
 `test/registry-doc-truth.test.ts`. **Zero write-write collision**, which is the only thing that
 may narrow a wave. **Not run by any child: the full suite — the orchestrator owns it.**
+
+## ROUND N+190 (2026-10-04) — GOAL 234-235: TWO CORPUS-LEVEL REDS, AND A GREEN THAT NEVER COMPLETED
+
+Four lanes went green on their own files. **The corpus was still red**, and one "green" reading from
+an earlier round had never actually finished. Both facts are the lesson.
+
+**RED 1 (GOAL 234) — `acp.test.ts` CRASHED THE RUNNER, SO THE SUITE PRINTED NO SUMMARY.**
+`EXIT=1` with **no `# fail` line at all**, which is why it reads as "no failures" to anyone who only
+greps the summary. The `-32601` test writes its generated driver into a `mkdtemp` dir with **no
+`package.json` above it**, so tsx resolved the **FILE** as `cjs` and refused **the driver's own top-level
+await**; that refusal arrived as a child `exit`, whose reject fired inside an event handler and killed
+the process mid-suite. **Fix: declare the module type the driver is authored in** — and the honest
+detail is that **`cwd` cannot fix this, because format follows the FILE, not the working directory**,
+which is why the spawn's `cwd: root` had looked like it should already work. Now 4/4.
+
+**RED 2 (GOAL 235) — A SOURCE-TEXT PROBE WITH A MAGIC WINDOW.** `account-surface.test.ts` GOAL8(c)
+asserts the account guard runs before browser work by **grepping `http.ts` source** inside a fixed
+**3000-char window**. GOAL 231 wrapped the shared-browser call in an admission slot **plus the comment
+explaining why**, pushing `new Runner(` past the bound — so the probe reported a missing `account`
+forward **that was still in the source**. Widened 3000 → 8000, which is a **probe bound, not the
+assertion**: all three checks are unchanged, and it is mutation-proven both ways.
+
+**THE ORDERING INVARIANT ITSELF WAS NEVER BROKEN, and that is worth stating plainly.** I checked
+`http.ts:1615-1632` expecting GOAL 231 to have put admission *before* `resolveCapabilityAccount` —
+which would have meant an account guard running after browser work. **It did not**: the account guard
+runs **before** `admitCapability` and before `sharedBrowser()`. The security ordering held. **A gate
+failing is a question, not a verdict** — the cheap move was to read the code, not to 'fix' the lane.
+
+**I RECREATED THE VERY DEFECT R10 EXISTS TO PREVENT.** Registering the new
+`wigolo-honest-refusal.test.ts` with a naive script rewrite **dropped the `node --import tsx` runner
+prefix**, so `test:unit` no longer began with a runner — precisely the failure GOAL 185's gate was
+built for, which had already been called an *"accident commit 1afb09e was already titled for"*. **R10
+caught it in seconds and named it.** The repair **preserves the prefix verbatim** and sorts only the
+file-token tail. **A gate earns its keep on the day it catches the person who wrote it.**
+
+**A READ-AFTER-WRITE DEPENDENCY SLIPPED THROUGH MY OWN COLLISION ANALYSIS.** GOAL 232 re-derived 30
+knob cites into `src/prompt/http.ts`; GOAL 231 inserted **147 lines** into that same file in the same
+wave. Two cites re-broke immediately (`UI2API_SHUTDOWN_GRACE_MS`, `UI2API_WIGOLO_USE_AUTH`), and
+`DRIFT_BUDGET = 0` caught it — **which is the gate working exactly as built.** My collision analysis
+checked **write-write** and missed **read-after-write on line numbers**. The doctrine names
+read-after-write as the *one* thing that may narrow a wave, and I did not check for it. **A cite
+repair is a read of a file another lane is writing.**
+
+**AND THE PRIOR 'GREEN' WAS NOT GREEN.** `4f65a88` (which added the `-32601` test) **is an ancestor of
+`9c235c1`**, where I recorded `2322 | 2311 | 0 | EXIT=0`. So the ACP test existed and the suite was
+clean — **yet it also crashes at `5bf60b3`, before this entire wave.** Both cannot be true unless the
+crash is **environmental and intermittent**, which means that earlier reading was taken from a run
+that **did not complete cleanly** and I reported its partial output as a total. **That is the exact
+error class this arc exists to remove, and I committed it against myself:** the number was real, the
+claim it supported was not.
+
+**FOUR HUNTERS' WORST FINDING WAS ALSO CORRECTED BY ITS OWN AUTHOR.** The wigolo lane **contradicted my
+brief**, from wigolo's source: `solve_method` names the rung that **cleared** a challenge (`'auto-pass'`)
+and is `null` on a block, so it must **not** be a trigger; `http_status` alone must **not** be one either,
+because wigolo deliberately serves HTML 4xx landing pages (*"a 404 docs page is useful content"*). Both
+appear only in the reason text, **after another signal has already failed**. **I would have shipped both
+as triggers.** A lane that argues back is the whole point of dispatching one.
+
+**SHARED-INDEX HAZARD, REAL AND MEASURED: commit `5cf58d0` is labelled GOAL 231 but carries GOAL 230's
+`wigolo-context.ts` and its new test too.** Explicit staging did not prevent it — a concurrent `git
+commit` **swept another lane's staged paths**. Content is correct and verified; **only the attribution
+is wrong**, and history rewriting is not worth the risk, so it is recorded here instead.
+
+**AFTER: `2339 tests | 2328 pass | 0 fail | EXIT=0`**, and — the part that matters — **the suite now
+COMPLETES and prints its summary**, which it did not before. Two more environment facts worth keeping:
+**`/tmp/codeg-acp` returns ENOSPC on tsx IPC pipes** despite 26 G free (one lane lost four gate runs to
+it; fixed by pointing `TMPDIR` elsewhere), and **the wigolo daemon's cold start races its own guard** —
+`test/wigolo-engine.test.ts` failed with `daemon not reachable` on a cold daemon and then passed 3/3
+warm. **Neither is a code defect, and I proved that rather than assuming it**: stashing my changes did
+not fix the ACP one (it reproduced at `5bf60b3` in a separate worktree), and the engine file passed
+3/3 with my changes applied.
