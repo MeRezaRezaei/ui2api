@@ -4875,3 +4875,74 @@ a future extraction path that reintroduces a comment fragment fails loudly.
 
 **MEASURED:** skills-refusal-truth **8/8** (was 6) · skills-truth 18/18 · gate-wiring 48/48 ·
 `tsc --noEmit` and `tsc -p tsconfig.test.json --noEmit` both clean.
+
+## ROUND N+185 (2026-10-03) — GOAL 227: THE FULL TEST SUITE COULD NOT RUN AT ALL, AND IT WAS A REPEAT
+
+I went looking for friction after closing the four planned gaps and found the largest one in the
+project: **`npm run test:unit` is dead.** `scripts["test:unit"]` was a bare list of 177
+`test/*.ts` paths with **no runner prefix**, so `sh` tried to execute the first one:
+
+```
+sh: 1: test/account-exact-resolution-cli.test.ts: Permission denied
+EXIT=126
+```
+
+**BOTH CI CONFIGS INVOKE IT** (`.github/workflows/*.yml:57`; `.gitlab-ci.yml`'s header declares
+`npm test -> npm run test:unit (full unit suite)`). **So CI has been failing on this.** And
+`AGENTS.md` tells every agent to verify with that command and states it *"prints the real
+`# tests` / `# suites` in its last lines"* — **that documented claim was FALSE**, which is why
+every lane in this arc has reported per-file gate results instead: **the aggregate number was
+unproducible, and nobody noticed because per-file gating still worked.**
+
+**ROOT CAUSE: `de4bad7`** ("test: a knob EFFECT gate", Oct 3) rewrote the line and dropped the
+6-token prefix. **AND THIS IS A REPEAT — commit `1afb09e` is titled *"I broke test:unit with a
+regex, and the vault was being used as scratch space"*.** The same accident, paid for twice,
+because **no gate watched the runner.** So the lesson is not "be careful editing package.json":
+**the defect class had already been named in a commit message and still had no gate.**
+
+**AND THE GATE THAT SHOULD HAVE CAUGHT IT WAS ALREADY READING THE STRING.** `gate-wiring`'s R4/R5
+validate this exact value — but they **DISCARD the runner** via their `testFilesNamedByUnitScript()`
+regex. **They validated the LIST and never the COMMAND, which is exactly how a bare list looks
+healthy to the gate reading it.** A gate that opens a file must ask what the file is FOR. New R10
+asserts: starts with a real runner (`node|npx|tsx`, not a bare path), `--test` present as its own
+token, `--test-concurrency` and `--test-timeout` present with integer values, every listed path
+exists on disk. **RED with the prefix stripped: 52/48/4 — all four tests bite. GREEN: 52/52.**
+Plus a real SPAWN non-vacuity, because a string predicate can be satisfied by a runner that does
+not exist on this machine.
+
+**THE LANE CORRECTED ME TWICE:**
+1. I said *"reconcile the list"*, implying it was stale. **It was not** — `de4bad7^` had 173
+   files, the current list has 177. **Restoring the prior value wholesale would have DROPPED 4 TEST
+   FILES**, silently reducing coverage while looking like a faithful revert. The prefix went onto
+   the current, already-correct list.
+2. I told it to edit `package.json`; its first attempt **re-serialized the JSON and un-escaped an
+   em-dash in `description`** — a line nobody owns. It reverted to a raw-text edit, final diff
+   **one line**. **A JSON round-trip is a whole-file edit wearing a one-field costume.**
+
+It also **separated "empty command" from "runner-less command"** after its first version collapsed
+them and misdescribed the fault — *a gate whose message lies about the defect is one people learn
+to skip* — and did **not** duplicate `test-timeout-discipline`, which already owns the
+`--test-timeout` RANGE (30k–180k); R10 only refuses a *missing* flag. `--test-concurrency=4` was
+pinned nowhere before, so that assertion is genuinely new.
+
+**THE FIRST FULL-SUITE RUN IN THE PROJECT'S RECENT HISTORY, AND ITS ONE FAILURE WAS MINE:**
+```
+tests 2316 | suites 153 | pass 2302 | fail 1 | skipped 13 | duration 331963ms | EXIT=1
+```
+`test/doc-unverifiable-counts.test.ts` TIER 2 tripped on **MY OWN PLAN DOC**, which asserted
+`test/cli-input-validation.test.ts (31 tests)` — **an undated per-file count in a shipped doc is a
+claim, and claims rot.** Fixed in the same commit: the count is gone, the doc points at the file
+instead. **The repo's own gate caught my own doc, on the same day I authored it, which is the gate
+working and is the whole argument for having it.**
+
+**AFTER THE FIX — THE FIRST GREEN FULL SUITE SINCE THE BREAKAGE:**
+```
+tests 2316 | suites 153 | pass 2303 | fail 0 | skipped 13 | duration 323257ms | EXIT=0
+```
+MEASURED BY ME, BOUNDED AT 600s. `tsc --noEmit` and `tsc -p tsconfig.test.json --noEmit` clean.
+
+**THE ORDER MATTERED AND IT WAS NOT OBVIOUS:** I would not have found this by running the suite —
+**I could not run the suite.** It surfaced only because the fence I was reading (`--test-concurrency=4
+--test-timeout=120000`, quoted in `AGENTS.md` as what the script contains) **contradicted the
+script.** **A doc that describes a command in detail is a machine-checkable claim about that
+command** — and this one had been wrong for a day while every per-file gate stayed green.
