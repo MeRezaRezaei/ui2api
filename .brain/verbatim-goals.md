@@ -5268,3 +5268,55 @@ dropped the prefix with a naive rewrite.
 **DISJOINT REGIONS, SO THE WAVE STAYS FULL WIDTH:** `src/agent/acp.ts` + one new test, versus
 `src/hub/api.ts` + one new test. Zero write-write collision. **Neither lane may run the full suite** —
 that is the orchestrator's, and it is how the last round's two corpus reds were found.
+
+## ROUND N+191 RESULT (2026-10-04) — GOAL 236-237 CLOSED; ONE LANE DIED, ITS WORK WAS GOOD
+
+**BOTH UNBOUNDED READERS ARE CAPPED, and the suite is `2345 tests | 2334 pass | 0 fail | EXIT=0`.**
+
+**GOAL 237 (hub, `ee8c4e8`) — cap `HUB_MAX_BODY_BYTES = 1e6`, justified by MEASUREMENT rather than
+symmetry.** The lane measured the **largest body this hub is ever actually asked to accept across
+every `capabilities/<id>/`: 15,327 bytes** (tencent-aistudio). **1 MB is ~65x that.** This is the
+difference between a cap and a guess: **"copy promptd's number" would have been a number nobody
+measured.** The refusal sets `buf = ""` + `refused = true`, so **no path reaches `JSON.parse`**, and
+the test asserts `existsSync(pkgs/<name>) === false` — **that nothing was WRITTEN, not merely that a
+413 came back.** Mutation: removing only the cap branch gave **`expected 413, got 200 {"ok":true}`**
+— **without the cap the oversized body parsed AND PUBLISHED.**
+
+**GOAL 236 (acp, `33b806c`) — cap `ACP_MAX_BODY_BYTES = 1e6`, and THE LANE DIED before reporting or
+committing.** `status: failed`, `child_rejected`, after 33 minutes, with `acp.ts` + its new test
+staged and **uncommitted**. **A dead agent is not a failed agent:** the residue compiled, and the
+substance was right — `refused` short-circuits the handler and any late `end`, `body = ""` makes a
+partial parse impossible, `req.pause()` + dropping the `data` listener stops the client's stream,
+and the socket is destroyed only **after** the answer flushes. **That last one is a lesson the lane
+had already learned the hard way and wrote down: destroying the socket INSIDE the callback is what
+made `payload_too_large` unsendable in `promptd` — the client got `ECONNRESET` and no refusal at
+all.** A refusal the client never receives is not a refusal.
+
+**THE EVIDENCE IN THAT COMMIT IS MINE, NOT THE DEAD LANE'S — and that distinction is the whole
+point.** A lane that dies leaves work with **no report and no tests anyone has run.** So: typecheck
+clean · acp-body-cap **3/3** · acp **4/4** · acp-call-tool **2/2** · gate-wiring **52/52** ·
+doc-numbers-truth **17/17** · backpressure-auth-truth **9/9** · and **mutation proven BOTH ways by
+hand** — cap raised to `1e12` gave **0 pass / 1 fail**, restored gave **3 pass / 0 fail**. **I also
+checked the auth-ordering constraint by hand rather than trusting the brief: the gate is at
+`acp.ts:246` and the read is at `:292`, so the cap did NOT move in front of auth.**
+
+**I CAUSED A WRITE-WRITE COLLISION AND SHOULD NAME IT.** I told **both** lanes to add their new test
+file to `package.json`'s `scripts["test:unit"]` — the same file, two lanes, one wave. **That is
+exactly the collision the doctrine tells me to analyse BEFORE dispatching, and I introduced it
+myself.** It nearly cost more than correctness: the hub lane reported **clobbering `package.json`
+mid-task** with a careless throwaway line and restoring it from git. **Net effect zero, and it
+disclosed the incident rather than hiding it — credit for that — but the collision was mine, not its.**
+The fix was to have **one** lane own `package.json`, or to do the registration centrally, which is
+what the orchestrator is for.
+
+**AND THE HUB LANE REPORTED A REAL DEFECT INSTEAD OF FIXING IT OUT OF REGION**, which is the single
+best behaviour in this round: `cmdHubPublish` sends the **`display`** name from `metadata.json` (e.g.
+`"Tencent AI Studio (aistudio.tencent.ai)"`), and the store's own segment gate
+(`src/hub/store.ts:68`) **refuses that as an invalid package name** — so **`hub publish <host>`
+appears to 400 for real hosts regardless of any body cap.** That is `src/cli.ts`, not its region, so
+it **reported rather than widened.** **That is GOAL 238, and it is already diagnosed.**
+
+**ENVIRONMENT FACTS, both measured rather than assumed: `/tmp/codeg-acp` returns ENOSPC on tsx IPC
+pipes** despite 26 G free (worked around by pointing `TMPDIR` elsewhere), and **the wigolo daemon's
+cold start races its own guard** — `wigolo-engine` failed cold, then passed **3/3** warm. Neither is a
+code defect, and I proved that rather than asserting it.
