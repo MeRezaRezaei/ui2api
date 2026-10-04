@@ -5320,3 +5320,58 @@ it **reported rather than widened.** **That is GOAL 238, and it is already diagn
 pipes** despite 26 G free (worked around by pointing `TMPDIR` elsewhere), and **the wigolo daemon's
 cold start races its own guard** — `wigolo-engine` failed cold, then passed **3/3** warm. Neither is a
 code defect, and I proved that rather than asserting it.
+
+## ROUND N+192 (2026-10-04) — THE PLAN IS docs/ACTIVE-WAVE.md, AND IT IS EXECUTED IN FULL
+
+Operator: *"the full plan is given to you to you set the goal as the plan and do it in full"*.
+
+**I DID NOT ASK WHICH PLAN — I FOUND IT.** `docs/ACTIVE-WAVE.md` (253 lines) is the ledger, and it
+already carries the discipline this project is known for: it states that its two earlier "STILL OPEN"
+lists **duplicated each other** (7 + 7 entries, **7 unique**), and that reconciling them against the
+code found **3 of 7 fully stale and 2 of 7 half stale**. **A list nobody trusts is a list nobody
+reads** — so the file was reconciled down to ONE list of items **proved still open**.
+
+**THE FIVE ITEMS, AS THE PLAN STATES THEM:**
+1. **`session-store.test.ts` / `prompt.test.ts` launch a browser with no guard** → red with no named
+   reason; pass today only via a system-Chrome fallback. The plan is explicit that this is *not* an
+   oversight to paper over: **"a wrong guard on `prompt.test.ts`'s live server is worse than none."**
+2. **The no-answer matcher is a hand-typed mirror of its emitter, and the comment claims
+   otherwise** — `error-redaction.ts:94` owns the sentence, `verification-class.ts:167` re-types it,
+   and `test/verification-class.test.ts:413` + `test/error-redaction.test.ts:141` restate it a third
+   and fourth time. **One sentence, four files.**
+3. **`src/capabilities/araprat.ts:247` is a second owner of the login-gated refusal** — 20 runners
+   were folded onto `gated.ts:38`; this one was not.
+4. *(the digit-suffix item) — already RESOLVED, and the plan records that the earlier item "was half
+   wrong, which is why it survived a fold" — naming the right MECHANISM and the wrong CLASS twice.*
+   **The real leak was the `_` class**, since `_` is a `\w` character so `\b` falls inside
+   `xorg_lock` — and `chromium_headless_shell` is **Playwright's actual binary directory name**.
+   **Nothing left to do here; the plan is right that it is closed.**
+5. **No reconstruction runbook consumer is automated** — `make-public-repo.sh` only **PRODUCES** the
+   commit-map, nothing **CONSUMES** it, and the runbook's own §8.1 records the producer's orientation
+   comment being wrong before 2026-10-01 — **which is the argument for a consumer that executes the
+   procedure rather than a human reading prose.**
+
+**PLUS GOAL 238**, carried from the friction hunt and already diagnosed by the lane that found it.
+
+**THE PLAN'S OWN WARNINGS BECAME THE DISPATCH CONTRACT, and one of them is about ME.** It names
+`scripts/ops/resume-state.sh` as a false friend — *"it resumes a SESSION, not a REPOSITORY, and
+conflating the two is the kind of gate that looks present and fires on nothing"* — so the runbook
+lane is told **not** to build that. It also names the third pattern: three gates once asserted
+something about **this machine** rather than a contract, and **"pass a root through a cast" is not a
+fixture** — the real seam (`chromeOwner?: () => {user, profile, missing}`) existed and was reached past
+twice. So the browser-guard lane is told to use the **existing seam** and to **prove the guard bites**
+before believing it, and that a guard which can **silently skip** would re-create the very defect
+item #1 exists to close.
+
+**AND I FIXED THE COLLISION I CAUSED IN THE LAST ROUND.** Last wave I told **two** lanes to edit
+`package.json`; one clobbered it. **This wave `package.json` is MINE alone** — every lane is told not
+to edit it, to report any new test file's path instead, and to skip `gate-wiring` R4 entirely. **One
+owner per file is not a formality; it is the whole difference between a wave that lands and a wave
+that reconciles.**
+
+**FIVE L1s, ONE WAVE, DISJOINT REGIONS:** item 1 → `test/session-store` + `test/prompt` +
+`test/helpers` · item 2 → `verification-class.ts` + `error-redaction.ts` + their two tests · item 3 →
+`araprat.ts` · item 5 → a NEW `scripts/ci/` consumer + the runbook + a new test · GOAL 238 →
+`src/cli.ts` + hub tests. **Zero write-write collision by construction**, which is the only thing that
+may narrow a wave. **No lane runs the full suite — the orchestrator owns it**, because that is
+precisely how last round's two corpus-level reds surfaced after four lanes went green per-file.
