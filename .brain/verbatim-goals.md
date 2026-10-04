@@ -5228,3 +5228,43 @@ it; fixed by pointing `TMPDIR` elsewhere), and **the wigolo daemon's cold start 
 warm. **Neither is a code defect, and I proved that rather than assuming it**: stashing my changes did
 not fix the ACP one (it reproduced at `5bf60b3` in a separate worktree), and the engine file passed
 3/3 with my changes applied.
+
+## ROUND N+191 (2026-10-04) — GOAL 236-237: THE LAST TWO UNBOUNDED READERS
+
+The trust-boundary hunter's **#2** finding was the only one not closed in the previous round, so it
+is this round's work: **two request-body readers with no byte cap and no pause.**
+
+  - `src/agent/acp.ts:236` — `req.on("data", (chunk) => (body += chunk));`
+  - `src/hub/api.ts:110-111` — `buf += c`, uncapped
+
+**THE PRECEDENT ALREADY EXISTS IN THIS REPO, which is what makes these a defect and not a design
+gap:** `promptd` caps at `MAX_BODY_BYTES` (`http.ts:679`) and answers **413 `payload_too_large`**
+(`:715-733`); `/v1` caps at 2 MB (`openai.ts:1386`). **Two surfaces were simply missed** — so the
+fix is to port the existing shape, not to invent one. **A cap that is a judgment call is friction; a
+cap that two sibling surfaces already made is an oversight.**
+
+**THE ACP ONE IS THE HIGHER-VALUE TARGET, and the reason is the surface's nature rather than its
+size:** ACP is the surface that **EXECECTS** — `tools/call` forwards straight into `plugin.tools` and
+drives a real Chrome through the operator's logged-in session. An unbounded reader there is not just
+memory pressure; it sits in front of the one endpoint that acts.
+
+**THE ORDERING CONSTRAINT WAS THE PART WORTH WRITING DOWN, and it is a trap.** ACP's auth gate is at
+`acp.ts:198`, **BEFORE** the body read. **The cap must therefore sit exactly where the read is** —
+moving it in front of auth would both leak the limit to an unauthenticated caller and change refusal
+semantics this repo has already gated. **A resource guard that reorders an auth gate is a new
+vulnerability wearing a fix's clothes.**
+
+**THE HUB CAP CANNOT BE COPIED BLINDLY**, because the hub accepts **package uploads** (manifest /
+profile / recipes / `session.lock` via `PUT /api/packages`). A number justified only by symmetry with
+`promptd` would be a number nobody measured. **Each lane was told to justify its number against real
+payload shape and to report rather than force a change if the trace differed from the brief.**
+
+**BOTH LANES ARE INSTRUCTED ON THE TWO GATES THAT BIT ME LAST ROUND**, because I caused those failures
+and a repeat would be my fault: `gate-wiring` R4 requires every shipped `test/*.test.ts` to be named
+by an npm script, **and the `node --import tsx ... --test ` runner prefix must stay byte-for-byte
+intact — only the sorted file-token tail may change.** That is exactly the trap I fell into when I
+dropped the prefix with a naive rewrite.
+
+**DISJOINT REGIONS, SO THE WAVE STAYS FULL WIDTH:** `src/agent/acp.ts` + one new test, versus
+`src/hub/api.ts` + one new test. Zero write-write collision. **Neither lane may run the full suite** —
+that is the orchestrator's, and it is how the last round's two corpus reds were found.
