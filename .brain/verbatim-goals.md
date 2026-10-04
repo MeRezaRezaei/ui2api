@@ -4822,3 +4822,56 @@ established the evidence for the next lane (a faithful `stripJsComments` reimple
 those lines — only two string-embedded `//` comments survive, correctly — so the fault is either
 the gate's own stripper or a derivation path that bypasses it) and dispatched it **on its own
 evidence rather than bundling it into a green commit.**
+
+## ROUND N+184 (2026-10-03) — GOAL 226: I MISATTRIBUTED THE DEFECT BY READING PHRASES INSTEAD OF PROVENANCE
+
+The 13th seam is fixed (`e957ca9`) — but **the more valuable outcome is that I got the diagnosis
+WRONG and a lane corrected it.**
+
+**WHAT I SAID:** the comment-fragment seam came from the JSDoc at `src/prompt/http.ts:876-881`,
+because line 881 contains the words *"pool's own honest liveness probe"*, and my faithful
+`stripJsComments` probe showed those lines WERE blanked — so I concluded the fault was either the
+stripper or a bypass, and briefed the lane with that location.
+
+**WHERE IT ACTUALLY COMES FROM:** `src/generator/lang-php.ts:424`. Line 410 is
+`public function capability(string $site, ...)` — **a PHP METHOD inside a backtick template
+literal**, because the entire PHP client is emitted from backticks. The extractor matched
+`function capability(` as if it were JavaScript, brace-matched the PHP body, then scanned it as JS;
+**the apostrophe in "the runner's own honest refusal" opened a JS string that ran on into
+`$data['error']`, and that mangled fragment became the anchor.** `--tag` was read from the same
+PHP body.
+
+**THE LESSON IS EXACTLY THE ONE THIS ARC HAS NOW LEARNED TWICE, AND I STILL DID IT.** Round N+183
+recorded *"reading a call site proves what is passed, never what happens"* — and here I read a
+**phrase** and inferred a **location**. `http.ts:881` contains the same words, so the phrase match
+was a coincidence that felt like evidence. **A grep hit proves a string exists, never that it is
+the string in play.** The lane proved provenance by **importing the real `deriveSeams`** and reading
+its `at`/`fn` fields — not by matching text.
+
+**THE FIX IS AT THE DECLARATION, NOT THE LITERAL, and that distinction is the whole design.** A
+`function <name>(` inside a template literal is foreign source **by definition**, so `fnDecls` now
+filters any match inside a template span. That kills the **CLASS** — the next foreign body cannot
+produce the next mangled anchor. Two alternatives were rejected on the record:
+(a) make `stripJsComments` strip `//` inside templates — it would blank `https://` inside embedded
+source and **semantically corrupt it**; a correct stripper cannot express "this comment is in
+another language", which is why the fault was upstream of it and `stripJsComments` was left alone;
+(b) a per-literal anchor filter — removes today's symptom, leaves the class alive.
+**`templateSpans` is backtick-ONLY** so the exclusion does not add a second, wider quote-balance
+assumption than the one `stripJsComments` already models. **26 declarations excluded**, all genuinely
+embedded source (PHP client, generated JS, injected page scripts); comment-only text in
+`profile.ts` is **not** excluded.
+
+**COUNT 13 -> 12, AND THE DIFF IS EXACTLY ONE LINE** — all 11 originals keep identical
+`at`/`fn`/`flags`/`envs`, plus the legitimately-gated parser-derived `malformed value for`. **The
+count was a CONSEQUENCE, never the goal** — the lane was told explicitly that hitting 12 by
+dropping something REAL is a failure. And it **falsified its own fix**: removing the anchor turns
+the gate RED again (pass 7 / fail 1), then reverted. **A fix that cannot be shown to still bite has
+not been shown to work.**
+
+**TWO TESTS, ONE OF THEM PROVEN LOAD-BEARING:** the non-vacuity assertion that the exclusion
+actually fires (`embedded.includes("src/generator/lang-php.ts: capability()")` — **it did not fire,
+proving the span map finds the case**), plus an anchor-signature test independent of provenance so
+a future extraction path that reintroduces a comment fragment fails loudly.
+
+**MEASURED:** skills-refusal-truth **8/8** (was 6) · skills-truth 18/18 · gate-wiring 48/48 ·
+`tsc --noEmit` and `tsc -p tsconfig.test.json --noEmit` both clean.
