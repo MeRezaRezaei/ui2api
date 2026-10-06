@@ -117,6 +117,40 @@ export const VERIFICATION_CLASSES = [
   // REFUSED to write the row and the record lost a real measurement — the same
   // class of loss the composer member above closed one round earlier.
   "UNATTRIBUTED-NO-TRANSCRIPT",
+  // ── THE DECLARATION, NOT A MEASUREMENT ───────────────────────────────────
+  // "This capability was deliberately NOT exercised, and here is the named
+  // reason." It is the ONLY member `classifyOutcome` NEVER returns, exactly
+  // like UNMEASURED below it — and for the same structural reason: there was no
+  // HTTP response to classify. Saying otherwise would put this in the wrong
+  // place, and the wrong place is where every defect this file has closed all
+  // session began:
+  //
+  //   NOT a classifyOutcome() member (derived): a member the classifier cannot
+  //     reach is "a rule that cannot fire", and this one CANNOT fire — probing
+  //     `youtube_upload` would publish a video. A member that can only be
+  //     reached by actually doing the irreversible thing is a promise no gate
+  //     is keeping.
+  //   NOT a prose note beside the record: an absent row is readable as
+  //     PERMISSION. `youtube_comment`/`like`/`subscribe`/`upload`/
+  //     `playlist_add` carry no row today, and "no row" is indistinguishable
+  //     from "not yet measured" — so a reader cannot tell a deliberate refusal
+  //     from an oversight, and the deliberate one is the SAFE one.
+  //
+  // IT IS THEREFORE A DECLARATION, and the declaration is BOUND TO THE MANIFEST:
+  // `notProbedDisposition()` below refuses it for any capability the package's
+  // own manifest does not declare as a mutation (`kind: "action"`). So
+  // `youtube_upload` can never hold this class, `youtube_search` can never
+  // derive `RETURNS-DATA` from it, and the two preconditions are disjoint field
+  // sets — the read/mutate line is machine-checked rather than agreed upon.
+  //
+  // WHY IT IS NOT A `UNMEASURED` ROW WITH EXTRA FIELDS: `UNMEASURED` says
+  // "nothing was established", which is the SAME sentence a reader gets from an
+  // absent row. Conflating them is the defect. This member says something
+  // different and stronger — a decision was taken, and here is its reason — and
+  // it may never carry a measured status at all (see `notProbedDisposition`,
+  // which forbids `measuredAt`/`httpStatus`/`resultShape` and friends, so a
+  // declaration can never buy a MEASURED verdict).
+  "MUTATING-NOT-PROBED",
   "UNMEASURED",
 ] as const;
 
@@ -946,6 +980,29 @@ export interface ClassFacts {
   observedPage?: unknown;
   resultShape?: unknown;
   capabilityOk?: unknown;
+  // The row's own class, as read off a row. Present so a declaration can be
+  // CHECKED for being one — it is not something `classifyOutcome` reads.
+  class?: unknown;
+  // The remaining probe-produced fields, listed so the declaration validator can
+  // REFUSE a declaration that carries one. Declared together rather than
+  // indexed dynamically, because a row's shape is data and the honest way to
+  // read it is with the type in front of the reader.
+  httpStatus?: unknown;
+  answerChars?: unknown;
+  probeNonceMatched?: unknown;
+  doneReason?: unknown;
+  daemonCommit?: unknown;
+  // The DECLARATION fields. Present on a row only to be REFUSED by
+  // `notProbedDisposition` unless the class is `MUTATING-NOT-PROBED`, which is
+  // why they are typed here rather than invented in a second interface: a
+  // declaration's required fields and a measurement's required fields are two
+  // DISJOINT sets, and that disjointness is the read/mutate line.
+  site?: unknown;
+  capability?: unknown;
+  hazard?: unknown;
+  notProbedReason?: unknown;
+  manifestTrace?: unknown;
+  declaredAt?: unknown;
 }
 
 export const CLASS_PRECONDITIONS: Record<VerificationClass, ClassPrecondition> = {
@@ -1042,11 +1099,222 @@ export const CLASS_PRECONDITIONS: Record<VerificationClass, ClassPrecondition> =
   // the runner succeeded. The idle pool is REQUIRED for the reason it is required
   // everywhere else: at a busy pool the row is a measurement of the queue.
   "UNATTRIBUTED-NO-TRANSCRIPT": { requiredFields: ["measuredAt", "method", "evidence"], requiresPoolState: true, requiresIdlePool: true },
+  // MUTATING-NOT-PROBED is a DECLARATION, and its precondition is the disjoint
+  // complement of every measured class above: it requires the named reason, the
+  // hazard scope, the manifest trace and the date it was declared — and it
+  // requires NO pool state, NO observedPage and NO measuredAt, because nothing
+  // was asked. That asymmetry is the point and not an omission: a row carrying
+  // this class and a measured status is a contradiction, and
+  // `notProbedDisposition` below refuses it rather than letting a declaration
+  // borrow a measurement's authority.
+  //
+  // `manifestTrace` is required because the declaration must be TRACEABLE to the
+  // manifest entry that says this capability mutates state — a reason with no
+  // manifest behind it is a comment, and a comment is what this class exists to
+  // stop being.
+  "MUTATING-NOT-PROBED": {
+    requiredFields: ["site", "capability", "hazard", "notProbedReason", "manifestTrace", "declaredAt"],
+    requiresPoolState: false,
+    requiresIdlePool: false,
+  },
   // UNMEASURED keeps its strict meaning: never reached. RULE 5 lets it be bare
   // precisely because it asserts nothing, and RULE 9 forbids it from carrying a
   // measured status.
   UNMEASURED: { requiredFields: [], requiresPoolState: false, requiresIdlePool: false },
 };
+
+// ── THE DECLARATION VALIDATOR ───────────────────────────────────────────────
+//
+// `classifyOutcome` cannot produce MUTATING-NOT-PROBED (there was no response),
+// so the only thing that can produce it is a DECLARATION — and a declaration that
+// nobody checks is exactly the free-text escape hatch this file's header forbids.
+// So every clause below is machine-checkable, and each one closes a specific way
+// the class could have become a hole:
+//
+//   - `class === "MUTATING-NOT-PROBED"` — a MEASURED row must never be retyped
+//     as a declaration to escape a gate (and vice versa).
+//   - `notProbedReason` must be a NAMED reason from the closed table. A bare
+//     "n/a" or an empty string is refused: "we did not probe it" without a
+//     reason is indistinguishable from "we forgot".
+//   - `hazard` must be one of the closed hazard scopes. There is no "unknown"
+//     member: an unclassified hazard is not a hazard statement.
+//   - `manifestTrace` must name the manifest that declares the capability, and
+//     `declaredAt` must be a date — a declaration with no author-time cannot be
+//     aged out or audited.
+//   - AND the decisive one: a declaration may NOT carry a measured status. Any
+//     of `measuredAt`/`httpStatus`/`answerChars`/`probeNonceMatched`/
+//     `resultShape`/`poolAtRequest` present with this class means somebody
+//     probed it and is now calling the result a decision. Refused by name.
+//
+// Nothing here executes a capability, reads a browser, or touches the network:
+// it is a pure validator over a row's own fields, so it is testable hermetically
+// and cannot itself perform the irreversible operation it forbids.
+
+/** The closed set of HAZARD SCOPES a declaration may claim. A mutation is one of
+ *  these two things, and the set is deliberately tiny because the two license
+ *  DIFFERENT decisions:
+ *
+ *   `irreversible-write` — nothing can take it back. A published comment, an
+ *     uploaded video, a sent mail. There is no undo, so a measurement that
+ *     triggered it would leave permanent public state behind; this is the class
+ *     the sibling project needs before automating uploads.
+ *   `reversible-write` — a SECOND action can undo it (like → unlike, subscribe →
+ *     unsubscribe, playlist add → remove). Still a real publication under the
+ *     operator's account and still not something a probe should trigger on its
+ *     own, but the cost of being wrong is bounded — so it must NOT be filed under
+ *     the same name as an upload, or a reader cannot tell an undoable mistake
+ *     from a permanent one.
+ *   `reversibility-unestablished-write` — the package declares it an action but
+ *     says NOTHING about whether a second action can undo it. MEASURED, this is
+ *     the majority: of the 12 mutating capabilities installed, only 5 have a
+ *     manifest that characterises reversibility at all, so filling the gap by
+ *     GUESSING either way would be the same fabrication this class exists to
+ *     stop — one direction over-claims safety, the other over-claims danger, and
+ *     both would hide the fact that nobody established which it is. This scope
+ *     says the honest thing: the operation is a write, and its undo is UNKNOWN.
+ *
+ * VISIBILITY IS NOT IN THE HAZARD, deliberately: `gmail_send` is irreversible
+ * and NOT public, while a comment is irreversible and public, and the decision a
+ * reader acts on ("could this have been undone?") is answered by the scope while
+ * the visibility belongs to the named reason. One axis each, rather than a
+ * cross-product where every new pair would need a new member. */
+export const HAZARD_SCOPES = ["irreversible-write", "reversible-write", "reversibility-unestablished-write"] as const;
+export type HazardScope = (typeof HAZARD_SCOPES)[number];
+
+/** The closed set of NAMED REASONS a declaration may carry. Each is a distinct
+ *  decision with a distinct consequence; a declaration whose reason is not in
+ *  this table has to WIDEN THE TABLE ON PURPOSE, which is the same bar every
+ *  other class in this file was held to. */
+export const NOT_PROBED_REASONS = [
+  // The operation publishes to the world and cannot be undone. Measuring it
+  // would leave permanent public state behind, so no round trip is worth that.
+  "public-irreversible-write",
+  // The operation publishes to the world under the operator's account, and a
+  // second action can undo it — still not something a probe should trigger by
+  // itself, but the cost of being wrong is bounded.
+  "public-mutation-not-measurement",
+  // The operation cannot run at all without a credential whose use for testing
+  // has not been authorised (a logged-in session that would post AS the
+  // operator). Named separately because the remedy is an authorisation decision,
+  // not a probe.
+  "credentialed-write-no-authorised-test-use",
+] as const;
+export type NotProbedReason = (typeof NOT_PROBED_REASONS)[number];
+
+/** The manifest fields a declaration must trace to. `kind: "action"` is the
+ *  manifest's OWN marker for "this capability performs an action rather than a
+ *  read" — derived, not hand-listed, so a new posting capability is covered by
+ *  the same rule as `youtube_upload` without a second list to keep in step. */
+export const MANIFEST_MUTATION_MARKER = "action";
+
+export interface NotProbedDisposition {
+  /** The class a row must carry for this validator to accept it at all. */
+  readonly declaredClass: "MUTATING-NOT-PROBED";
+  /** Every clause the row satisfied, named — so a passing check says WHY. */
+  readonly satisfied: readonly string[];
+  /** Named refusals. Non-empty means the row is NOT an accepted declaration. */
+  readonly refusals: readonly string[];
+  /** True only when `refusals` is empty. */
+  readonly ok: boolean;
+}
+
+/**
+ * Validate a row as a `MUTATING-NOT-PROBED` DECLARATION.
+ *
+ * Returns the refusal by name rather than throwing, so a caller can report
+ * every missing clause at once — a validator that stops at the first failure
+ * teaches a reader to fix one thing and re-run, which is how the remaining
+ * clauses rot unnoticed.
+ *
+ * `manifestKind` is the capability's own `kind` field as the INSTALLED manifest
+ * declares it. Passing it in (rather than reading the manifest here) is what
+ * keeps this module pure — the record truth gate, which already reads every
+ * manifest, is the only reader — and it means a declaration cannot claim a
+ * hazard for a capability the manifest does not actually declare as an action.
+ * A missing/unknown `manifestKind` is a REFUSAL, not a pass: the honest reading
+ * of "the manifest does not say this is an action" is "we cannot tell", and
+ * `we cannot tell` must not become permission.
+ */
+export function notProbedDisposition(f: ClassFacts & { manifestKind?: unknown }): NotProbedDisposition {
+  const satisfied: string[] = [];
+  const refusals: string[] = [];
+
+  if (f.class !== undefined && f.class !== "MUTATING-NOT-PROBED") {
+    refusals.push(`class is ${JSON.stringify(f.class)}, not "MUTATING-NOT-PROBED" — a measured row must never be retyped as a declaration to escape a gate`);
+  } else {
+    satisfied.push('class="MUTATING-NOT-PROBED"');
+  }
+
+  const reason = text(f.notProbedReason);
+  if (reason === null) {
+    refusals.push("notProbedReason is missing or empty — a refusal to probe with no named reason is indistinguishable from an oversight");
+  } else if (!(NOT_PROBED_REASONS as readonly string[]).includes(reason)) {
+    refusals.push(`notProbedReason ${JSON.stringify(reason)} is not one of the closed reasons [${NOT_PROBED_REASONS.join(", ")}] — widen the table on purpose rather than inventing a reason string`);
+  } else {
+    satisfied.push(`notProbedReason=${reason}`);
+  }
+
+  const hazard = text(f.hazard);
+  if (hazard === null) {
+    refusals.push("hazard is missing or empty — a mutation without a named hazard scope is not a hazard statement");
+  } else if (!(HAZARD_SCOPES as readonly string[]).includes(hazard)) {
+    refusals.push(`hazard ${JSON.stringify(hazard)} is not one of [${HAZARD_SCOPES.join(", ")}]`);
+  } else {
+    satisfied.push(`hazard=${hazard}`);
+  }
+
+  const trace = text(f.manifestTrace);
+  if (trace === null) {
+    refusals.push("manifestTrace is missing — the declaration must name the manifest entry that declares this capability a mutation, or it is a comment");
+  } else if (!trace.includes("manifest.json")) {
+    refusals.push(`manifestTrace ${JSON.stringify(trace)} does not name a manifest.json — a declaration must be traceable to the manifest, never to prose`);
+  } else {
+    satisfied.push(`manifestTrace=${trace}`);
+  }
+
+  const declaredAt = text(f.declaredAt);
+  if (declaredAt === null) {
+    refusals.push("declaredAt is missing — a declaration with no date cannot be aged out or audited");
+  } else if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(declaredAt)) {
+    refusals.push(`declaredAt ${JSON.stringify(declaredAt)} is not an ISO-8601 UTC instant`);
+  } else {
+    satisfied.push(`declaredAt=${declaredAt}`);
+  }
+
+  // THE DECISIVE REFUSAL. A declaration asserts NOTHING was asked, so it may not
+  // carry any field only a probe can produce. Without this a row could be
+  // measured and then relabelled, turning a real measurement into a decision
+  // (or, worse, a decision into something that reads as measured).
+  const measuredOnly = ["measuredAt", "httpStatus", "answerChars", "probeNonceMatched", "resultShape", "poolAtRequest", "daemonCommit", "doneReason"] as const;
+  const carried = measuredOnly.filter((k) => f[k] !== undefined && f[k] !== null);
+  if (carried.length > 0) {
+    refusals.push(
+      `a MUTATING-NOT-PROBED declaration may not carry ${carried.join(", ")} — those fields only a live probe produces, so this row is a MEASUREMENT wearing a declaration's class`,
+    );
+  } else {
+    satisfied.push("carries no probe-produced field");
+  }
+
+  // The manifest must DECLARE this capability an action. Unspecified is a
+  // refusal, not a pass: an unknown must never widen into permission.
+  const kind = text(f.manifestKind);
+  if (kind === null) {
+    refusals.push(
+      `the installed manifest declares no \`kind\` for this capability — a declaration may only cover a capability the manifest itself marks \`kind:"${MANIFEST_MUTATION_MARKER}"\`, and "the manifest does not say" must never read as permission`,
+    );
+  } else if (kind !== MANIFEST_MUTATION_MARKER) {
+    refusals.push(`the installed manifest declares kind=${JSON.stringify(kind)}, not "${MANIFEST_MUTATION_MARKER}" — this capability is not declared a mutation, so a hazard declaration for it is unfounded`);
+  } else {
+    satisfied.push(`manifest kind="${MANIFEST_MUTATION_MARKER}"`);
+  }
+
+  return { declaredClass: "MUTATING-NOT-PROBED", satisfied, refusals, ok: refusals.length === 0 };
+}
+
+/** The precondition for the declaration class, exposed through the same accessor
+ *  every other class uses — so a gate that iterates `CLASS_PRECONDITIONS`
+ *  enforces this one exactly as it enforces the rest. */
+export const declaredNotProbedPrecondition = (): ClassPrecondition => classPrecondition("MUTATING-NOT-PROBED");
 
 export const classPrecondition = (c: VerificationClass): ClassPrecondition => CLASS_PRECONDITIONS[c];
 
@@ -1088,15 +1356,51 @@ export const classPrecondition = (c: VerificationClass): ClassPrecondition => CL
 // default rather than by omission.
 const ARGUMENT_SCOPED_CLASSES: ReadonlySet<VerificationClass> = new Set<VerificationClass>(["UNATTRIBUTED-NO-TRANSCRIPT"]);
 
+/**
+ * THE CLASSES THAT ASSERT NO MEASUREMENT AT ALL, derived from the closed set.
+ *
+ * `MUTATING-NOT-PROBED` is here, beside `UNMEASURED`, and NOT beside
+ * `UNATTRIBUTED-NO-TRANSCRIPT`, because the reason is different and the
+ * distinction matters:
+ *
+ *   `UNATTRIBUTED-NO-TRANSCRIPT` says SOMETHING WAS MEASURED and failed, scoped
+ *     to one argument — a real non-delivery, which is why it qualifies.
+ *   `MUTATING-NOT-PROBED` says NOTHING WAS ASKED. There is no measurement to
+ *     qualify or contradict, so it can do neither. It is a DECISION, and a
+ *     decision is not evidence about a site.
+ *
+ * WHY IT MUST NOT BE ALLOWED TO CONTRADICT, stated as the concrete harm: a
+ * declaration for `youtube_upload` demoting `youtube` would make the safe
+ * surface unreadable because an unsafe capability was left alone. And why it
+ * must not be allowed to PROMOTE either — the read seam's `measured` predicate
+ * never consults `falsifiesClaim`, so a declaration can never earn a `verified`
+ * claim; this set only governs demotion, which is the direction that matters
+ * here.
+ *
+ * DERIVED from `VERIFICATION_CLASSES` membership so a member added later cannot
+ * be silently left falsifying by omission.
+ */
+const ASSERTS_NO_MEASUREMENT_CLASSES: ReadonlySet<VerificationClass> = new Set<VerificationClass>([
+  "UNMEASURED",
+  "MUTATING-NOT-PROBED",
+]);
+
 /** Does a measured row of this class FALSIFY a published claim, or merely
  *  QUALIFY it? True (the default) means the row's non-delivery is a statement
  *  about the surface; false means it is scoped to the argument the harness
- *  supplied and must not demote a claim made about the surface in general. */
+ *  supplied and must not demote a claim made about the surface in general, or
+ *  asserts no measurement at all and so demotes nothing. */
 export function falsifiesClaim(cls: string): boolean {
-  if (cls === "UNMEASURED") return false;
   if (!VERIFICATION_CLASSES.includes(cls as VerificationClass)) return false;
+  if (ASSERTS_NO_MEASUREMENT_CLASSES.has(cls as VerificationClass)) return false;
   return !ARGUMENT_SCOPED_CLASSES.has(cls as VerificationClass);
 }
+
+/** The classes that assert nothing was measured, and so can neither qualify nor
+ *  contradict a claim. Exported so a reader can enumerate the set instead of
+ *  trusting a boolean — the same shape as `argumentScopedClasses`. */
+export const assertsNoMeasurementClasses = (): readonly VerificationClass[] =>
+  VERIFICATION_CLASSES.filter((c) => ASSERTS_NO_MEASUREMENT_CLASSES.has(c));
 
 /** The classes whose non-delivery is scoped to the call's argument. Exported so
  *  a reader can enumerate the exception instead of trusting a boolean. */

@@ -134,6 +134,10 @@
 //      measurement of a site that failed, gated or challenged, NOT a pass
 //   2  nothing was written — see the NAMED reason on stderr
 //   3  a malformed invocation
+//   4  the probe was REFUSED, not failed — the capability's manifest declares
+//      `kind:"action"`, so probing it would mutate state under the operator's own
+//      logged-in session. Nothing was asked of the site and nothing was written.
+//      Override only with `--i-authorise-this-mutation` (see the mutation gate).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
@@ -166,6 +170,56 @@ async function loadClassifier() {
     }
   }
   return { mod: null, via: null, tried };
+}
+
+// ── AND WHY A MUTATING CAPABILITY IS REFUSED OUTRIGHT ───────────────────────
+//
+// THE GAP THIS CLOSES. The vocabulary gained `MUTATING-NOT-PROBED` so the record
+// can say "this capability was deliberately not exercised, and here is why" —
+// but a class nobody ENFORCES is a comment. Measured before this check: the
+// five youtube posting capabilities carry no row at all, so the record could not
+// distinguish that deliberate decision from an oversight, and nothing in the
+// harness stopped a reader from typing
+//   `--site youtube --capability youtube_upload --args '{...}'`
+// which would publish a real video under the operator's own logged-in session.
+//
+// So the refusal is HERE, at the only place a probe can be issued. It is read
+// from the INSTALLED MANIFEST's own `kind: "action"` marker, never from a
+// hand-typed id list — a new posting capability is covered by the same rule with
+// nothing to keep in step, and `capabilities/<id>/manifest.json` stays the single
+// source of truth about what mutates state.
+//
+// THE OVERRIDE IS A NAMED FLAG AND NOT A PROMPT, because an unanswerable
+// question is not a gate: `--i-authorise-this-mutation` requires the operator to
+// type the words "I authorise this mutation", which is a decision recorded in
+// the transcript rather than an assumption made by a script. It is not a
+// default and there is no way to set it in the environment, so a harness run by
+// a pipeline cannot acquire it by accident.
+//
+// EXIT 4 — NEW, and deliberately distinct from exit 2. Exit 2 means "this run
+// measured nothing and here is why" (a harness/transport/classification
+// refusal); exit 4 means "this run was NOT ALLOWED TO ASK", which is a different
+// kind of answer: the operation was never a candidate.
+const MUTATION_OVERRIDE_FLAG = "--i-authorise-this-mutation";
+
+/** The installed manifest's own `kind` for a capability, or null when the
+ *  manifest declares no such capability. Read-only: this function never
+ *  executes anything and never opens a browser. */
+function manifestCapabilityKind(siteId, capabilityId) {
+  if (!/^[a-z0-9-]+$/.test(siteId) || !/^[A-Za-z0-9_-]+$/.test(capabilityId)) return null;
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(REPO, "capabilities", siteId, "manifest.json"), "utf8"));
+    const caps = Array.isArray(manifest.capabilities) ? manifest.capabilities : [];
+    const bare = capabilityId.startsWith(`${siteId}_`) ? capabilityId.slice(siteId.length + 1) : capabilityId;
+    const hit =
+      caps.find((c) => c && typeof c.id === "string" && c.id === capabilityId) ??
+      caps.find((c) => c && typeof c.id === "string" && c.id === bare) ??
+      caps.find((c) => c && typeof c.id === "string" && c.id === `${bare}_chat`);
+    if (!hit) return null;
+    return typeof hit.kind === "string" ? hit.kind : null;
+  } catch {
+    return null;
+  }
 }
 
 // ── args ─────────────────────────────────────────────────────────────────────
@@ -213,6 +267,29 @@ if (argsJson !== undefined) {
   if (parsedArgs === null || typeof parsedArgs !== "object" || Array.isArray(parsedArgs)) {
     console.error("record-roundtrip: refusing to run — --args must be a JSON OBJECT, the shape the daemon reads at body.args");
     process.exit(3);
+  }
+}
+
+// ── THE MUTATION GATE, BEFORE ANYTHING IS ASKED ─────────────────────────────
+//
+// PLACEMENT IS THE WHOLE POINT: this runs before the daemon is even contacted,
+// so a refused mutation costs no browser, no site request and no row. Placed
+// after the probe it would be a comment.
+if (!has("dry-run")) {
+  const declaredKind = manifestCapabilityKind(site, capability);
+  if (declaredKind === "action" && !has(MUTATION_OVERRIDE_FLAG.replace(/^--/, ""))) {
+    console.error(
+      `record-roundtrip: refusing to run — \`${site}/${capability}\` is declared \`kind:"action"\` in ` +
+        `capabilities/${site}/manifest.json, so probing it would MUTATE state on the operator's own logged-in session, ` +
+        `and an absent row is not a refusal: it reads as permission.\n` +
+        `  The manifest is the only source of this rule (there is no id list here), so a capability the package does not ` +
+        `declare an action is NOT gated by it.\n` +
+        `  The record already carries a MUTATING-NOT-PROBED declaration for this capability — capabilities/roundtrip.json ` +
+        `says deliberately not exercised, with a named reason. Read that reason before overriding it.\n` +
+        `  If a HUMAN has authorised this specific mutation in writing, re-run with \`${MUTATION_OVERRIDE_FLAG}\` and the ` +
+        `real outcome will REPLACE the declaration. Nothing was asked of the site and nothing was written.`,
+    );
+    process.exit(4);
   }
 }
 

@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
 import {
@@ -14,7 +15,16 @@ import {
   defaultChatSurface,
   buildRegistryPackages,
 } from "../src/prompt/registry.js";
-import { classifyOutcome, composerRefusalMatcher, controlAbsentClauses, VERIFICATION_CLASSES, type VerificationClass } from "../src/prompt/verification-class.js";
+import {
+  classifyOutcome,
+  composerRefusalMatcher,
+  controlAbsentClauses,
+  falsifiesClaim,
+  HAZARD_SCOPES,
+  NOT_PROBED_REASONS,
+  VERIFICATION_CLASSES,
+  type VerificationClass,
+} from "../src/prompt/verification-class.js";
 import { NO_ANSWER_REFUSAL_CLAUSE } from "../src/prompt/error-redaction.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -366,13 +376,42 @@ test("ADVICE: every DECLARED capability of every reported site appears in that s
       }
       continue;
     }
-    const missing = declared.filter((c) => !remedyCaps.includes(c));
+    // THE ONE EXEMPTION, and it is scoped to the record's own decision rather
+    // than to the advice: a capability carrying an ACCEPTED `MUTATING-NOT-PROBED`
+    // declaration is deliberately NOT given a command, because the harness
+    // refuses to probe it with exit 4 and printing it would be the unexecutable-
+    // remediation defect this file already fixed once (for chat). "Unable to close
+    // it" is not the harm here — closing it is the wrong action.
+    //
+    // IT IS PINNED TIGHTLY so the exemption cannot widen into a loophole: the
+    // exemption is the record's `withheld` list, nothing else, and below this
+    // block asserts that `withheld` holds back ONLY declared mutations and NEVER
+    // a read — a gate that quietly stopped printing `--capability youtube_search`
+    // would pass every assertion in this test.
+    const missing = declared.filter((c) => !remedyCaps.includes(c) && !advice.withheld.includes(c));
     if (missing.length > 0) {
       offenders.push(`\`${id}\` declares ${missing.join(", ")} but its advice never names them — a reader is left unable to close it`);
     }
     const extra = remedyCaps.filter((c) => c !== "chat" && !declared.includes(c));
     if (extra.length > 0) {
       offenders.push(`\`${id}\` names ${extra.join(", ")} which its manifest does NOT declare — the daemon answers HTTP 400 unknown_capability for that`);
+    }
+    // THE EXEMPTION IS THE RECORD'S, NOT THE ADVICE'S: a capability the record
+    // declares not probed must be withheld, and nothing else may be. Both
+    // directions, so neither "withheld too much" nor "withheld too little" can
+    // hide here.
+    const recordNotProbed = measuredRoundTripFor(id).capabilities.filter((c) => c.reading === "not-probed").map((c) => c.capability);
+    const withheldExtra = advice.withheld.filter((c) => !recordNotProbed.includes(c));
+    if (withheldExtra.length > 0) {
+      offenders.push(
+        `\`${id}\` withholds ${withheldExtra.join(", ")} from its advice without the round-trip record carrying a MUTATING-NOT-PROBED declaration for them — the hold-back is derived from the RECORD, never chosen by the advice`,
+      );
+    }
+    const withheldMissing = recordNotProbed.filter((c) => declared.includes(c) && !advice.withheld.includes(c));
+    if (withheldMissing.length > 0) {
+      offenders.push(
+        `\`${id}\` declares ${withheldMissing.join(", ")} as MUTATING-NOT-PROBED yet still prints a probe command for them — the harness refuses those with exit 4, so the printed command cannot be executed`,
+      );
     }
     const chatNamed = remedyCaps.includes("chat");
     if (chatNamed !== advice.chat) {
@@ -680,8 +719,43 @@ test("PER-CAPABILITY: the shipped record's youtube limitation is VISIBLE at the 
   assert.ok(search !== undefined, "youtube_search's measured reading disappeared from the per-capability array");
   assert.equal(search!.reading, "measured", "youtube_search measures 10 real rows — collapsing that into anything else would be the defect in reverse");
   assert.equal(search!.class, "RETURNS-DATA");
-  // The array must not MERGE the two into one entry: that merge IS the bug.
-  assert.equal(v.capabilities.length, 2, `youtube must resolve to exactly its two recorded capabilities, not a merged single reading (got ${v.capabilities.map((c) => c.capability).join(", ")})`);
+  // The array must not MERGE the measured pair into one entry: that merge IS the
+  // bug. The EXPECTED LIST IS DERIVED FROM THE RECORD rather than hard-typed as
+  // `2`, because the record now also carries this site's five MUTATING-NOT-PROBED
+  // declarations and a hard-typed 2 would demand that a declaration be invisible
+  // to the resolver — which is the same blindness in reverse. What must NOT
+  // change is that `youtube_search` and `youtube_transcript` are two DISTINCT
+  // entries, each at its own resolution, so both are asserted individually and
+  // the count is derived.
+  const youtubeRows = rows.filter((r) => r.site === "youtube");
+  const expected = [...new Set(youtubeRows.map((r) => String(r.capability)))].sort();
+  assert.deepEqual(
+    v.capabilities.map((c) => c.capability).slice().sort(),
+    expected,
+    `youtube must resolve to one entry per capability the RECORD names (${expected.join(", ")}), not a merged single reading (got ${v.capabilities.map((c) => c.capability).join(", ")})`,
+  );
+  assert.notEqual(
+    search!.capability,
+    v.limitation.capability,
+    "youtube_search and youtube_transcript resolved to the SAME entry — collapsing them is the defect this pin was written for",
+  );
+  // …and the declarations are resolved at their own reading: a deliberate
+  // decision, neither measured nor a failure. Asserted here because this is the
+  // one youtube resolution a reader of /registry will act on.
+  for (const declared of ["youtube_comment", "youtube_like", "youtube_subscribe", "youtube_upload", "youtube_playlist_add"]) {
+    const entry = v.capabilities.find((c) => c.capability === declared);
+    assert.ok(entry !== undefined, `${declared} carries a declaration in the record but does not resolve to a reading — an accounted row must still be REPORTED`);
+    assert.equal(entry!.reading, "not-probed", `${declared} is declared not probed, so its reading must be not-probed and never measured/unmeasured`);
+    assert.equal(entry!.class, "MUTATING-NOT-PROBED", `${declared}: the reading must carry the DERIVED class a consumer branches on`);
+    assert.match(entry!.reason, /DECLARATION, not a measurement/, `${declared}: the reason must say what the row is`);
+  }
+  // A declaration must NOT become a limitation or a contradiction: youtube's
+  // surface measured, and the one failing capability is still transcript alone.
+  assert.deepEqual(
+    v.capabilities.filter((c) => c.reading === "not-probed").map((c) => c.capability).filter((c) => c === v.limitation!.capability),
+    [],
+    "a declaration became the site's limitation — a capability nobody probed cannot be what qualified the claim",
+  );
 });
 
 test("PER-CAPABILITY: a capability-level CONTRADICTION can demote an otherwise-healthy site", () => {
@@ -998,14 +1072,27 @@ test("PROVENANCE: a capability-surface row records resultShape, and never borrow
 // ─────────────────────────────────────────────────────────────────────────────
 
 test("STALENESS: every MEASURED row is inside the window the record declares", () => {
+  // SCOPED TO THE ROW, NOT THE SITE — and the reason is a DECLARATION, which is
+  // exactly the row shape this lane added. The filter used to be "every row of a
+  // site that has a measured row", which silently assumed every row of a measured
+  // site IS a measurement. A `MUTATING-NOT-PROBED` declaration is not: it carries
+  // no `measuredAt` at all (notProbedDisposition refuses one that does), so it
+  // has no age and cannot go stale. Reading its null `measuredAt` as "stale"
+  // would say a standing DECISION aged out — and the honest fix is to scope the
+  // check to rows that actually claim a measurement, not to relax the window.
   const stale = rows
     .filter((r) => measuredIds().includes(String(r.site)))
+    .filter((r) => typeof r.measuredAt === "string" && r.measuredAt.trim())
     .filter((r) => {
       const age = (Date.now() - Date.parse(String(r.measuredAt))) / 86_400_000;
       return !(age >= 0 && age <= windowDays);
     })
-    .map((r) => `\`${String(r.site)}\` measured ${String(r.measuredAt)} is outside the ${windowDays}-day window`);
+    .map((r) => `\`${String(r.site)}/${String(r.capability)}\` measured ${String(r.measuredAt)} is outside the ${windowDays}-day window`);
   assert.deepEqual(stale, [], `stale measurements still counted:\n${stale.join("\n")}`);
+  // The scoping must not become "nothing is ever checked": the filter above has
+  // to leave the measured rows in place, so assert the window is still live.
+  const agedRows = rows.filter((r) => typeof r.measuredAt === "string" && r.measuredAt.trim()).length;
+  assert.ok(agedRows > 0, "no row carries a measuredAt at all — the staleness window below would be unexercised, so a green run here would prove nothing about it");
 });
 
 test("STALENESS: every measured row names the daemon commit it was taken against", () => {
@@ -1177,4 +1264,222 @@ test("WRITE SEAM: only the harness writes the record, and the service under meas
   );
   const harness = readFileSync(resolve(ROOT, "scripts/audit/record-roundtrip.mjs"), "utf8");
   assert.match(harness, /v1\/chat\/completions/, "the harness must measure over the daemon's own wire, never fabricate site traffic");
+});
+// ─────────────────────────────────────────────────────────────────────────────
+// THE DISPOSITION CENSUS — an undeclared MUTATION is RED
+//
+// THE GAP THIS KILLS. Twelve installed capabilities are declared
+// `kind: "action"` by their own manifests — five youtube, six araprat, gmail_send
+// — and every one of them performs a write under the operator's OWN logged-in
+// session, five of them publishing publicly. Nothing in the record said so: they
+// carried no row at all, so "we deliberately never uploaded a video" and "nobody
+// got round to it" were indistinguishable, and the FIRST is the safe one. Worse,
+// the record's silence was readable as PERMISSION, and the remediation advice
+// still printed a copy-pasteable `--capability youtube_upload` command.
+//
+// So the honest shape is what the record's own `dispositionRule` now states: EVERY
+// capability a manifest declares a mutation must carry an EXPLICIT DISPOSITION —
+// a measured row, or a `MUTATING-NOT-PROBED` declaration naming its hazard, its
+// reason, the manifest entry it traces to, and when it was declared. A mutating
+// capability with no disposition is a BUILD FAILURE, and this test is where it
+// fails.
+//
+// WHY IT IS NOT A HAND-TYPED LIST OF IDS. `undeclaredMutationsFor` derives the
+// mutation set from the installed manifests through the SAME
+// `validManifestCapability` filter `/registry` serves, so a package that adds a
+// posting capability tomorrow is inside this check with nothing to update — and
+// a hand-typed list here would report every mutation as accounted for while the
+// new one had no disposition, which is worse than no gate.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test("DISPOSITION: every MUTATION the manifest declares has an explicit disposition — an undeclared one is RED", () => {
+  const undeclared = universe()
+    .map((id) => ({ id, missing: measuredRoundTripFor(id).undeclaredMutations }))
+    .filter((x) => x.missing.length > 0);
+  assert.deepEqual(
+    undeclared.flatMap((x) => x.missing.map((m) => `\`${x.id}/${m}\``)),
+    [],
+    "these capabilities are declared `kind:\"action\"` by their own installed manifest — they MUTATE state under the operator's own " +
+      "logged-in session — yet capabilities/roundtrip.json carries neither a measured row nor a MUTATING-NOT-PROBED declaration for them. " +
+      "An absent row is readable as PERMISSION, which is the one thing silence must never mean. Either measure it (only with a written " +
+      "human authorisation) or declare it: class MUTATING-NOT-PROBED, provenance declared, with hazard, notProbedReason, manifestTrace and " +
+      "declaredAt — validated by notProbedDisposition() in src/prompt/verification-class.ts.\n" +
+      undeclared.map((x) => `  ${x.id}: ${x.missing.join(" ")}`).join("\n"),
+  );
+});
+
+test("DISPOSITION: the census is NOT vacuous — the shipped manifests really do declare mutations, and they resolve", () => {
+  // ANTI-VACUITY. A gate over an empty set is green and proves nothing, and this
+  // one could pass either because every mutation is declared OR because no
+  // manifest declares any. Both are asserted, so neither can hide behind the
+  // other: the universe must really contain mutations, and the shipped record
+  // must really carry declarations for them.
+  const withMutations = universe().filter((id) => measuredRoundTripFor(id).undeclaredMutations.length > 0);
+  const declarations = rows.filter((r) => r.class === "MUTATING-NOT-PROBED");
+  assert.ok(
+    declarations.length > 0,
+    "capabilities/roundtrip.json carries NO MUTATING-NOT-PROBED declaration — the disposition branch is unexercised, so a green run here would prove nothing about it",
+  );
+  // The census runs against the MANIFEST, not against the record, so "the census
+  // found nothing" and "the manifests declare no mutations" are separable facts.
+  const manifestMutations = universe().flatMap((id) => {
+    const dir = findPackageDir(id);
+    if (!dir) return [];
+    const manifest = JSON.parse(readFileSync(resolve(dir, "manifest.json"), "utf8")) as { capabilities?: { id: string; kind?: string }[] };
+    return (Array.isArray(manifest.capabilities) ? manifest.capabilities : [])
+      .filter((c) => c && typeof c.id === "string" && c.kind === "action")
+      .map((c) => `${id}/${c.id}`);
+  });
+  assert.ok(
+    manifestMutations.length > 0,
+    `no installed manifest declares any capability with kind:"action" — the census above is over an empty set and proves nothing: [${manifestMutations.join(", ")}]`,
+  );
+  assert.equal(
+    declarations.length,
+    manifestMutations.length,
+    `the record carries ${declarations.length} declaration(s) but the installed manifests declare ${manifestMutations.length} mutation(s) ` +
+      `(${manifestMutations.join(", ")}) — a declaration per mutation, no more and no fewer, so a declaration cannot be duplicated to ` +
+      `drown the census and a mutation cannot be counted twice`,
+  );
+});
+
+test("DISPOSITION: a declaration neither PROMOTES nor DEMOTES — it asserts nothing was asked", () => {
+  // THE DIRECTION, both ways, and asserted on the RESOLVER rather than on the
+  // classifier so the read seam is covered: a declaration must be invisible to
+  // the MEASURED predicate (nothing was asked, so it can earn no claim) and it
+  // must never demote either — demoting youtube because `youtube_upload` was left
+  // alone would make the safe surface unreadable on account of the unsafe one.
+  for (const id of ["youtube", "araprat", "gmail"]) {
+    const v = measuredRoundTripFor(id);
+    const declared = v.capabilities.filter((c) => c.reading === "not-probed");
+    assert.ok(declared.length > 0, `${id} carries no declaration, so this direction check is unexercised for it`);
+    for (const d of declared) {
+      assert.notEqual(d.reading, "measured", `${id}/${d.capability}: a declaration must never read as measured`);
+      assert.notEqual(d.reading, "contradicted", `${id}/${d.capability}: a declaration must never contradict — nothing was asked of the site`);
+      assert.notEqual(d.reading, "qualified", `${id}/${d.capability}: a declaration is not an argument-scoped non-delivery — nothing was asked`);
+      // The site's own verdict must be untouched by its declarations.
+      assert.equal(
+        v.limitation === null || v.limitation.capability !== d.capability,
+        true,
+        `${id}/${d.capability}: a declaration became the site's limitation`,
+      );
+    }
+  }
+  // …and the positive half: youtube's surface DID measure, and that verdict is
+  // unchanged by five declarations sitting beside it.
+  const youtube = measuredRoundTripFor("youtube");
+  assert.equal(youtube.measured, true, "youtube_search measures 10 real rows — five declarations must not demote that");
+  assert.equal(youtube.contradicted, false, "a declaration is not a contradiction");
+  assert.equal(youtube.limitation?.capability, "youtube_transcript", "the limitation is still the one MEASURED failure, not a declaration");
+});
+
+test("DISPOSITION: the harness REFUSES to probe a declared mutation — nothing is asked and nothing is written", () => {
+  // THE ENFORCEMENT, and the reason the class is not a comment. The refusal lives
+  // in the write seam at src/prompt/audit/record-roundtrip.mjs (scripts/audit),
+  // placed BEFORE the daemon is contacted, so a refused mutation costs no browser,
+  // no site request and no row.
+  //
+  // MEASURED here by RUNNING IT with no daemon reachable and no override: exit 4
+  // and the refusal text naming the manifest, the existing declaration and the
+  // override flag. A source assertion would only prove the string is present; a
+  // run proves the code path is live — which is the whole "a gate that cannot
+  // fire" question.
+  const harness = resolve(ROOT, "scripts/audit/record-roundtrip.mjs");
+  for (const capability of ["youtube_upload", "youtube_comment", "araprat_upload", "gmail_send"]) {
+    const site = capability.split("_")[0]!;
+    const run = spawnSync(
+      process.execPath,
+      ["--import", "tsx", harness, "--site", site, "--capability", capability, "--args", "{}"],
+      // No base URL is reachable on purpose: the refusal must happen BEFORE the
+      // daemon is contacted, so a run that reached the network would exit 2 (no
+      // daemon) or 0/5 (it probed) instead of 4.
+      { encoding: "utf8", timeout: 60_000, env: { ...process.env, UI2API_BASE_URL: "http://127.0.0.1:1" } },
+    );
+    assert.equal(
+      run.status,
+      4,
+      `probing \`${capability}\` (a manifest-declared mutation) did not exit 4 — it exited ${String(run.status)}.\n${run.stderr}`,
+    );
+    assert.match(run.stderr, /kind:"action"/, `the refusal must name the manifest marker it read, not assert the hazard in prose: ${run.stderr}`);
+    assert.match(run.stderr, /Nothing was asked of the site and nothing was written/, `the refusal must state that nothing happened: ${run.stderr}`);
+    assert.match(run.stderr, /--i-authorise-this-mutation/, `the refusal must name the override a human would type: ${run.stderr}`);
+  }
+  // THE SCOPE, and it is what makes the gate a rule rather than a guess: a
+  // capability the manifest does NOT declare an action is not gated by it, and a
+  // read reaches the daemon (which answers 2 — no daemon — rather than 4).
+  const readRun = spawnSync(
+    process.execPath,
+    ["--import", "tsx", harness, "--site", "youtube", "--capability", "youtube_search", "--args", '{"query":"x"}'],
+    { encoding: "utf8", timeout: 60_000, env: { ...process.env, UI2API_BASE_URL: "http://127.0.0.1:1" } },
+  );
+  assert.notEqual(
+    readRun.status,
+    4,
+    `a READ capability was refused by the mutation gate — the rule must come from the manifest's kind:"action", not from a list of ids.\n${readRun.stderr}`,
+  );
+  // …and the override REACHES the daemon, which is what proves the gate is the
+  // only thing standing in the way and not a broken invocation.
+  const overridden = spawnSync(
+    process.execPath,
+    ["--import", "tsx", harness, "--site", "youtube", "--capability", "youtube_upload", "--i-authorise-this-mutation", "--args", "{}"],
+    { encoding: "utf8", timeout: 60_000, env: { ...process.env, UI2API_BASE_URL: "http://127.0.0.1:1" } },
+  );
+  assert.notEqual(overridden.status, 4, `the human override flag did not open the gate, so exit 4 is not a mutation refusal at all: ${overridden.stderr}`);
+});
+
+test("DISPOSITION: the remediation advice NEVER prints a command for a capability declared not probed", () => {
+  // A REMEDIATION a reader ACTS on must be executable. Before this, youtube's
+  // advice ended with a copy-pasteable `--capability youtube_upload` line whose
+  // command the harness now (correctly) refuses with exit 4 — a gate that tells
+  // you to do the forbidden thing. The advice therefore excludes every capability
+  // the record carries an accepted declaration for, and says so in prose.
+  for (const id of ["youtube", "araprat", "gmail"]) {
+    const advice = roundTripProbeAdvice(id);
+    const declared = measuredRoundTripFor(id).capabilities.filter((c) => c.reading === "not-probed").map((c) => c.capability);
+    assert.ok(declared.length > 0, `${id} carries no declaration, so this advice check is unexercised for it`);
+    const printed = adviceCapabilities(advice);
+    for (const cap of declared) {
+      assert.equal(
+        printed.includes(cap),
+        false,
+        `\`${id}\`'s advice still prints \`--capability ${cap}\` — that command is refused with exit 4, so handing it to a reader is the "unexecutable remediation" defect this repo has already fixed once for chat`,
+      );
+    }
+  }
+});
+
+test("DISPOSITION: the record DECLARES the rule, and the declared text names the shipped tables — no unenforced prose", () => {
+  // WHY THIS EXISTS. The first falsifier run found a real hole: deleting the
+  // record's `dispositionRule` field entirely left the suite GREEN, because the
+  // rule was documentation the machinery did not read. That is the "a count was
+  // disclosed and never enforced" rot this repo has been bitten by more than
+  // once, and a published honesty rule that can be deleted without a build
+  // failure is an honesty rule nobody is keeping.
+  //
+  // So the text is CHECKED AGAINST THE CODE, not merely for presence: every
+  // hazard scope and every named reason in the classifier's closed tables must
+  // appear in the rule, the class and the read-seam field must be named, and the
+  // manifest marker the census derives from must be named. A table widened
+  // without the record saying so is therefore RED too — which is the direction
+  // that matters, because a stale rule is how a reader is misled.
+  const rule = (raw as { dispositionRule?: unknown }).dispositionRule;
+  assert.equal(typeof rule, "string", "capabilities/roundtrip.json must carry a `dispositionRule` string — a rule nobody reads is a rule nobody keeps");
+  const text = rule as string;
+  for (const hazard of HAZARD_SCOPES) {
+    assert.ok(text.includes(hazard), `the record's dispositionRule does not name the hazard scope \`${hazard}\` — the classifier's table and the published rule would disagree`);
+  }
+  for (const reason of NOT_PROBED_REASONS) {
+    assert.ok(text.includes(reason), `the record's dispositionRule does not name the reason \`${reason}\` — a reason the shipped tables allow but the published rule omits`);
+  }
+  for (const must of ["MUTATING-NOT-PROBED", "undeclaredMutations", 'kind="action"', "notProbedDisposition", "falsifiesClaim"]) {
+    assert.ok(text.includes(must), `the record's dispositionRule does not name \`${must}\` — the rule must point a reader at the code that enforces it`);
+  }
+  // …and the rule may not PROMISE anything the code does not do: it claims a
+  // declaration can never buy or lose a claim, which is exactly
+  // `falsifiesClaim(...) === false` plus the read seam's MEASURED predicate.
+  assert.equal(
+    falsifiesClaim("MUTATING-NOT-PROBED"),
+    false,
+    "the record's dispositionRule promises a declaration neither promotes nor demotes, but falsifiesClaim() now says otherwise — the published rule is a claim the code no longer backs",
+  );
 });
