@@ -37,7 +37,13 @@ import { fileURLToPath } from "node:url";
 import { resolvePackagedProfile, listProfiles, isDriveableChatProfile, type ChatSiteProfile } from "../profile/profile.js";
 import { listAccounts, verifyStoredAccount, withAccountVerdict, type StoredAccount } from "../runtime/session-store.js";
 import { consumerAccountsSummary, consumerProse, consumerVerifiedRecord, type ConsumerAccountsSummary } from "./consumer-surface.js";
-import { VERIFICATION_CLASSES, capabilityDataEvidence, falsifiesClaim } from "./verification-class.js";
+import {
+  VERIFICATION_CLASSES,
+  capabilityDataEvidence,
+  falsifiesClaim,
+  notProbedDisposition,
+  MANIFEST_MUTATION_MARKER,
+} from "./verification-class.js";
 
 export interface RegistryToolInputSchema {
   type: "object";
@@ -326,6 +332,14 @@ export interface RoundTripRow {
   capabilityOk?: unknown;
   /** The SHAPE of the returned capability result (never its content). */
   resultShape?: unknown;
+  /** The DECLARATION fields a `MUTATING-NOT-PROBED` row carries. Typed here so
+   *  a declaration's shape is part of the record's contract rather than an
+   *  untyped bag a reader has to guess at — and validated by the classifier's
+   *  own `notProbedDisposition`, never restated. */
+  hazard?: unknown;
+  notProbedReason?: unknown;
+  manifestTrace?: unknown;
+  declaredAt?: unknown;
 }
 
 /** Repo-relative location of the round-trip record, walked up like
@@ -522,6 +536,30 @@ export interface RoundTripVerdict {
    * capability answers cannot disagree.
    */
   capabilities: CapabilityRoundTrip[];
+  /**
+   * EVERY MUTATING CAPABILITY THE MANIFEST DECLARES and the record says NOTHING
+   * about — `capabilities/<id>/manifest.json` marks these with `kind: "action"`,
+   * and there is no measured row AND no `MUTATING-NOT-PROBED` declaration for
+   * them.
+   *
+   * WHY THIS EXISTS, and it is the same blindness as every other gap this seam
+   * has closed, one level down: `youtube_comment`, `youtube_like`,
+   * `youtube_subscribe`, `youtube_upload` and `youtube_playlist_add` are
+   * irreversible, public operations this repo deliberately never probed — and
+   * with nothing in the record to say so, a reader could not tell a deliberate
+   * refusal from an oversight. The declaration class closes that for the ones we
+   * declared; this field is what makes the REMAINING ones loud instead.
+   *
+   * IT IS A COUNT OF ABSENCE, NOT A VERDICT, and it never demotes anything: a
+   * mutating capability nobody has probed says nothing about the site's read
+   * surface, so `measured` is untouched by its presence. Its whole purpose is
+   * to be non-empty in a report, and non-empty in a build failure.
+   *
+   * DERIVED from the installed manifest through the SAME `validManifestCapability`
+   * filter `buildRegistryPackages()` serves, so a malformed entry cannot make a
+   * mutating capability disappear from the census.
+   */
+  undeclaredMutations: string[];
 }
 
 /** One capability's own reading of the record. */
@@ -532,9 +570,10 @@ export interface CapabilityRoundTrip {
    * `measured` — this capability's round trip worked.
    * `contradicted` — it was performed and the DERIVED class falsifies a claim.
    * `qualified` — it was performed and the non-delivery is argument-scoped.
+   * `not-probed` — a DECLARED decision not to exercise it, with a named reason.
    * `unmeasured` — a row exists for it and none of the above derived.
    */
-  reading: "measured" | "contradicted" | "qualified" | "unmeasured";
+  reading: "measured" | "contradicted" | "qualified" | "not-probed" | "unmeasured";
   /** The DERIVED class of the newest in-window row, else null. */
   class: string | null;
   reason: string;
@@ -555,6 +594,122 @@ export interface CapabilityLimitation {
  *  contradict a claim. Derived from the vocabulary rather than re-listed, so a
  *  member added later cannot be silently unreadable here. */
 const ROUNDTRIP_SUCCESS_CLASSES: ReadonlySet<string> = new Set(["ANSWERS", "RETURNS-DATA"]);
+
+// ── THE MUTATION CENSUS ─────────────────────────────────────────────────────
+//
+// WHAT IT IS. The manifest declares which capabilities PERFORM AN ACTION rather
+// than a read (`kind: "action"`), and this is the list of the ones the record
+// says NOTHING about — no measured row and no `MUTATING-NOT-PROBED` declaration.
+//
+// WHY THE MANIFEST IS THE ONLY SOURCE. A hand-typed list of ids would rot the
+// moment a package adds a posting capability, and a list that rots is worse than
+// no list: it would report every mutating capability as accounted for while the
+// new one had no disposition at all. `MANIFEST_MUTATION_MARKER` and this
+// derivation move together instead.
+//
+// WHY IT IS A COUNT OF ABSENCE AND NOT A VERDICT. A mutation nobody probed says
+// nothing about the site's read surface, so this never demotes anything — it is
+// here to be non-empty in a report. Demotion for an UNPROBED capability would
+// also be the wrong direction: refusing to publish a video is the correct
+// behaviour, and a gate that punished it would be rewarding the opposite.
+//
+// WHAT IT COSTS, and it is not free: `findPackageDir` is already the seam every
+// registry build uses, and this is one more manifest read per verdict — so it
+// reads the manifest ONCE and is passed the resolved rows, rather than
+// re-deriving the manifest inside the resolver (which would make a pure
+// function impure for a field no consumer branches on).
+export function undeclaredMutationsFor(siteId: string, dispositioned: readonly string[]): string[] {
+  const pkgDir = findPackageDir(siteId);
+  if (!pkgDir) return [];
+  let caps: (ManifestCapability & { id: string })[];
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(pkgDir, "manifest.json"), "utf8")) as Manifest;
+    caps = (Array.isArray(manifest.capabilities) ? manifest.capabilities : []).filter(validManifestCapability);
+  } catch {
+    return [];
+  }
+  const accounted = new Set(dispositioned);
+  return caps
+    .filter((c) => {
+      const kind = (c as { kind?: unknown }).kind;
+      if (typeof kind !== "string" || kind.trim() !== MANIFEST_MUTATION_MARKER) return false;
+      if (accounted.has(c.id)) return false;
+      // A chat-shaped row is stored under the bare sentinel, so a `<id>_chat`
+      // row for the site also accounts for the manifest's own chat entry. This is
+      // the same dual-spelling lookup `buildRegistryPackages` does per tool.
+      if (accounted.has(bareCapabilityId(siteId, c.id)) || accounted.has(`${bareCapabilityId(siteId, c.id)}_chat`)) return false;
+      return true;
+    })
+    .map((c) => c.id)
+    .sort();
+}
+
+/**
+ * Is this row an ACCEPTED `MUTATING-NOT-PROBED` declaration?
+ *
+ * Delegates to the classifier's own `notProbedDisposition` — the vocabulary owns
+ * what a declaration must carry, and a second copy of those rules here is how
+ * the writer and this reader would end up disagreeing about whether a row is a
+ * decision or a measurement. The manifest's `kind` is supplied because this
+ * module is the only reader of the installed manifest, and supplying it is what
+ * lets a declaration be REFUSED for a capability the manifest does not declare
+ * an action.
+ */
+function acceptedDeclaration(siteId: string, r: RoundTripRow): { ok: boolean; reason: string } {
+  const manifestKind = manifestCapabilityKind(siteId, r.capability);
+  const d = notProbedDisposition({
+    class: r.class,
+    site: r.site,
+    capability: r.capability,
+    hazard: r.hazard,
+    notProbedReason: r.notProbedReason,
+    manifestTrace: r.manifestTrace,
+    declaredAt: r.declaredAt,
+    measuredAt: r.measuredAt,
+    httpStatus: r.httpStatus,
+    answerChars: r.answerChars,
+    probeNonceMatched: r.probeNonceMatched,
+    doneReason: r.doneReason,
+    daemonCommit: r.daemonCommit,
+    resultShape: r.resultShape,
+    poolAtRequest: r.poolAtRequest,
+    manifestKind,
+  });
+  return {
+    ok: d.ok,
+    reason:
+      `a MUTATING-NOT-PROBED DECLARATION, not a measurement — capabilities/roundtrip.json records that ` +
+      `"${siteId}/${String(r.capability)}" was deliberately NOT exercised because it ${d.satisfied.join(", ")}. ` +
+      (d.ok
+        ? `Nothing was asked of the site, so this capability can neither earn nor lose a published claim, and a ` +
+          `reader can tell this decision apart from "not yet measured".`
+        : `THE DECLARATION IS NOT ACCEPTED, so it is read as an ordinary row with no disposition: ${d.refusals.join("; ")}`),
+  };
+}
+
+/** The installed manifest's own `kind` for a capability id, or null when the
+ *  manifest declares no such capability / no kind. A null is what makes
+ *  `notProbedDisposition` REFUSE: "the manifest does not say" must not read as
+ *  permission. */
+function manifestCapabilityKind(siteId: string, capabilityId: unknown): string | null {
+  if (typeof capabilityId !== "string" || !capabilityId.trim()) return null;
+  const pkgDir = findPackageDir(siteId);
+  if (!pkgDir) return null;
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(pkgDir, "manifest.json"), "utf8")) as Manifest;
+    const caps = (Array.isArray(manifest.capabilities) ? manifest.capabilities : []).filter(validManifestCapability);
+    const bare = bareCapabilityId(siteId, capabilityId);
+    // Both spellings: the record writes the RAW manifest id, and a chat row
+    // writes the bare sentinel. Looking up only one would let a declaration be
+    // refused for a manifest id that genuinely exists.
+    const hit = caps.find((c) => c.id === capabilityId) ?? caps.find((c) => c.id === bare) ?? caps.find((c) => c.id === `${bare}_chat`);
+    if (!hit) return null;
+    const kind = (hit as { kind?: unknown }).kind;
+    return typeof kind === "string" ? kind : null;
+  } catch {
+    return null;
+  }
+}
 
 export function measuredRoundTripFor(siteId: string, now: number = Date.now()): RoundTripVerdict {
   return resolveRoundTripVerdict(readRoundTripRecord(), siteId, now);
@@ -585,6 +740,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       qualifiedClass: null,
       limitation: null,
       capabilities: [],
+      undeclaredMutations: undeclaredMutationsFor(siteId, []),
       reason: rec.refusal,
     };
   }
@@ -598,6 +754,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       qualifiedClass: null,
       limitation: null,
       capabilities: [],
+      undeclaredMutations: undeclaredMutationsFor(siteId, []),
       reason: `no row in capabilities/roundtrip.json for "${siteId}"`,
     };
   }
@@ -708,6 +865,37 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       });
       continue;
     }
+    // A DECLARED DECISION NOT TO EXERCISE THIS CAPABILITY.
+    //
+    // WHERE IT SITS: after `contradicted` and BEFORE `settled`, and both
+    // positions are load-bearing.
+    //
+    //   AFTER `contradicted`: a real measurement always wins. If somebody later
+    //     DID probe the capability and it failed, the failure is the fact worth
+    //     reporting — a declaration must never be allowed to sit in front of a
+    //     measurement and demote it to "we chose not to look".
+    //   BEFORE `settled`: the two are structurally disjoint, so the order is
+    //     belt-and-braces rather than a live choice. `settled` requires
+    //     `provenance === "harness"` and a 2xx, while an accepted declaration
+    //     REFUSES any probe-produced field at all — so a row can never satisfy
+    //     both, and no ordering could make `youtube_upload` read as
+    //     `RETURNS-DATA`.
+    //
+    // WHAT IT IS NOT. It is not `unmeasured`: that reading says "a row exists
+    // and none of the derived readings apply", which for a capability nobody
+    // probed is the same sentence an ABSENT row produces. It is not
+    // `qualified` either — nothing was delivered because nothing was asked.
+    const declared = rows.filter((r) => r.class === "MUTATING-NOT-PROBED").map((r) => ({ r, d: acceptedDeclaration(siteId, r) }));
+    if (declared.some((x) => x.d.ok)) {
+      const top = declared.find((x) => x.d.ok)!;
+      capabilities.push({
+        capability: key,
+        reading: "not-probed",
+        class: "MUTATING-NOT-PROBED",
+        reason: top.d.reason,
+      });
+      continue;
+    }
     const good = rows.filter(settled);
     if (good.length > 0) {
       const first = good[0]!;
@@ -775,6 +963,25 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
   const at = (reading: CapabilityRoundTrip["reading"]): CapabilityRoundTrip[] =>
     capabilities.filter((c) => c.reading === reading);
 
+  // THE MUTATION CENSUS, folded in once so no return path can forget it. Every
+  // capability the record DOES account for — measured row, measured failure, or
+  // an ACCEPTED declaration — is removed from the manifest-derived list, so what
+  // survives is exactly "a mutating capability with no disposition at all".
+  //
+  // An UNACCEPTED declaration does not count: a declaration that failed
+  // validation (no reason, no manifest trace, carrying a measured field) is not
+  // a decision, it is a malformed row, and letting it silence the census would
+  // make a broken declaration look like a safe one — the exact inversion this
+  // whole class exists to prevent.
+  // Every capability the resolver resolved at all. A `not-probed` reading only
+  // exists for an ACCEPTED declaration (the branch above filters on `d.ok`), so
+  // listing every resolved capability is exactly the accounted set — and a row
+  // that failed validation falls through to `unmeasured`, which is still a
+  // resolved capability: it is in the record, so it is not "no disposition at
+  // all", and its malformation is reported by that reading's own reason rather
+  // than by the census.
+  const undeclaredMutations = undeclaredMutationsFor(siteId, capabilities.map((c) => c.capability));
+
   // ── THE FOLD: the site verdict is DERIVED from the capability readings ─────
   //
   // CONTRADICTION DOMINATES, AND THAT IS THE ANSWER TO "can a capability-level
@@ -814,6 +1021,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       qualifiedClass: null,
       limitation: null,
       capabilities,
+      undeclaredMutations,
       reason:
         `MEASURED AND FAILED — capabilities/roundtrip.json carries ${failedCaps.length} capability/capabilities for "${siteId}" whose DERIVED class is a named FAILURE, ` +
         `the newest being ${newestFailure.capability} class=${String(newestFailure.class)} — ${newestFailure.reason.split(". ")[1] ?? newestFailure.reason} ` +
@@ -851,6 +1059,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       qualifiedClass: null,
       limitation,
       capabilities,
+      undeclaredMutations,
       reason:
         `${settledCaps[0]!.reason}` +
         (limitation
@@ -878,6 +1087,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
       qualifiedClass: top.class,
       limitation: null,
       capabilities,
+      undeclaredMutations,
       reason:
         `MEASURED, DID NOT DELIVER, AND QUALIFIES — capabilities/roundtrip.json carries ${qualifiedCaps.length} capability/capabilities for "${siteId}" whose ` +
         `DERIVED class is an ARGUMENT-SCOPED non-delivery, the newest being ${top.capability} class=${String(top.class)}. It does NOT CONTRADICT a published ` +
@@ -895,6 +1105,7 @@ export function resolveRoundTripVerdict(rec: RoundTripReading, siteId: string, n
     qualifiedClass: null,
     limitation: null,
     capabilities,
+    undeclaredMutations,
     reason: `rows exist for "${siteId}" but none is MEASURED: ${why}`,
   };
 }
@@ -1205,12 +1416,23 @@ export interface RoundTripProbeAdvice {
    *  and `/sites` serve. A capability-only package is NEVER `true` here, which is
    *  what makes `--capability chat` unprintable for it. */
   chat: boolean;
-  /** The declared capability ids the advice names, in manifest order. The
-   *  synthetic `chat` sentinel is NOT one of them. */
-  capabilities: string[];
   /** Copy-pasteable commands: the chat probe first when the site has a chat
-   *  surface, then one per declared capability. */
+   *  surface, then one per declared capability — EXCLUDING every capability the
+   *  round-trip record declares `MUTATING-NOT-PROBED`, because the harness
+   *  refuses to probe those with exit 4 and an unexecutable command is the
+   *  defect this advice exists to avoid. */
   commands: string[];
+  /** Every declared capability id, in manifest order, INCLUDING the ones held
+   *  back by a `MUTATING-NOT-PROBED` declaration. This stays the full declared
+   *  set: it is the package's contract, and a caller asking "what does this
+   *  package declare?" must not have a safety decision silently removed from the
+   *  answer. `withheld` names which ones and why. */
+  capabilities: string[];
+  /** Declared capabilities the advice DELIBERATELY does not print a command for,
+   *  because the record carries an accepted `MUTATING-NOT-PROBED` declaration
+   *  for each. Never empty for a package that has any declaration — which is why
+   *  it is a field rather than a silent omission. */
+  withheld: string[];
   /** An honest sentence when there is nothing to run. Never an empty command. */
   note: string | null;
 }
@@ -1242,7 +1464,30 @@ export function roundTripProbeAdvice(siteId: string): RoundTripProbeAdvice {
     // to probe as chat FIRST, and its declared capabilities after it.
     commands.push(`${PROBE_HARNESS} --site ${siteId} --capability chat`);
   }
+  // THE MUTATION HOLD-BACK, and it is derived rather than typed: the record is
+  // the only source of "this capability was deliberately not exercised", so a
+  // capability the record holds back cannot be named here — the advice would be
+  // handing the reader a command the harness refuses with exit 4. That is the
+  // "a remediation a reader ACTS on must be executable" rule, and this is the
+  // second time it has fired on this file.
+  //
+  // It reads the SAME verdict the rest of the seam reads, so the advice cannot
+  // disagree with the resolver about what was decided, and it only withholds a
+  // capability whose declaration was ACCEPTED (`reading === "not-probed"`): a
+  // malformed declaration is not a safety decision and must not silently remove a
+  // capability from the package's declared set.
+  const notProbed = new Set(
+    measuredRoundTripFor(siteId).capabilities.filter((c) => c.reading === "not-probed").map((c) => c.capability),
+  );
+  const withheld: string[] = [];
   for (const c of caps) {
+    // BOTH spellings, for the same reason `buildRegistryPackages` looks up both:
+    // a declaration is stored under the raw manifest id OR the bare sentinel.
+    const bare = bareCapabilityId(siteId, c.id);
+    if (notProbed.has(c.id) || notProbed.has(bare) || notProbed.has(`${bare}_chat`)) {
+      withheld.push(c.id);
+      continue;
+    }
     const declared = declaredCapabilityInputSchema(c);
     const required = declared?.required ?? [];
     // `anyOf` ("at least one of") picks the FIRST branch: it is the first
@@ -1262,9 +1507,15 @@ export function roundTripProbeAdvice(siteId: string): RoundTripProbeAdvice {
     shape,
     chat,
     capabilities: caps.map((c) => c.id),
+    withheld,
     commands,
     note:
-      commands.length === 0
+      commands.length === 0 && withheld.length > 0
+        ? `\`${siteId}\`'s only declared capabilities are MUTATIONS and every one of them carries a MUTATING-NOT-PROBED declaration in ` +
+          `capabilities/roundtrip.json: ${withheld.join(", ")}. There is nothing to run, and that is a DECISION rather than a gap — each ` +
+          `declaration names its hazard and its reason, and the harness refuses to probe these with exit 4 until a human re-authorises the ` +
+          `specific mutation. Read the declaration before overriding it.`
+        : commands.length === 0
         ? `\`${siteId}\` declares NO capability in its installed manifest and is NOT on the daemon's chat surface ` +
           `(GET /sites), so there is nothing this gate can tell you to run: a probe needs a surface to probe. ` +
           `Either the package's manifest under capabilities/${siteId}/ is missing its capabilities array, or the ` +

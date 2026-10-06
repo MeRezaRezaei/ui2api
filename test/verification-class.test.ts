@@ -20,6 +20,12 @@ import {
   emptyCapabilityResult,
   falsifiesClaim,
   argumentScopedClasses,
+  assertsNoMeasurementClasses,
+  notProbedDisposition,
+  HAZARD_SCOPES,
+  NOT_PROBED_REASONS,
+  MANIFEST_MUTATION_MARKER,
+  declaredNotProbedPrecondition,
   loginMarkerIn,
   noAnswerRefusalIn,
   nonAnswerTextIn,
@@ -796,7 +802,7 @@ test("the vocabulary grew by exactly ONE member (RETURNS-DATA), and no existing 
   // DERIVED, never remembered: the count is a fact about the closed set above,
   // and a stale one is worse than none — it would let a member be added or
   // dropped while every pin in this file stayed green.
-  assert.equal(VERIFICATION_CLASSES.length, 12, `the closed set is ${VERIFICATION_CLASSES.length}: ${VERIFICATION_CLASSES.join(", ")}`);
+  assert.equal(VERIFICATION_CLASSES.length, 13, `the closed set is ${VERIFICATION_CLASSES.length}: ${VERIFICATION_CLASSES.join(", ")}`);
   assert.ok(VERIFICATION_CLASSES.includes("RETURNS-DATA"));
   assert.ok(VERIFICATION_CLASSES.includes("UNATTRIBUTED-NO-COMPOSER"));
   // Every member is spelled out, so a rename cannot slip through the length pin.
@@ -807,6 +813,7 @@ test("the vocabulary grew by exactly ONE member (RETURNS-DATA), and no existing 
       "ANSWERS",
       "COMPOSER-DRIFT",
       "CONTENDED-TIMEOUT",
+      "MUTATING-NOT-PROBED",
       "NON-ANSWER-READ",
       "RETURNS-DATA",
       "SIGN-OUT",
@@ -1302,7 +1309,242 @@ test("a scoped non-delivery QUALIFIES a published claim; every other named failu
   // that is only sound for "something was established about one argument".
   assert.deepEqual(
     VERIFICATION_CLASSES.filter((c) => !falsifiesClaim(c)).sort(),
-    ["UNATTRIBUTED-NO-TRANSCRIPT", "UNMEASURED"],
-    "the non-falsifying set must be exactly the scoped class plus the asserts-nothing one",
+    ["MUTATING-NOT-PROBED", "UNATTRIBUTED-NO-TRANSCRIPT", "UNMEASURED"],
+    "the non-falsifying set must be exactly the argument-scoped class plus the two that assert nothing was measured",
   );
+  // …and the two that assert nothing are ENUMERABLE, so a reader is not asked to
+  // trust the boolean above. `MUTATING-NOT-PROBED` joins `UNMEASURED` here and
+  // NOT `UNATTRIBUTED-NO-TRANSCRIPT`: a declaration means NOTHING WAS ASKED,
+  // while a scoped non-delivery means something was measured and failed. Filing a
+  // declaration as though it were a scoped failure would let an untouched
+  // capability borrow the excuse that is only sound for a real refusal.
+  assert.deepEqual([...assertsNoMeasurementClasses()].sort(), ["MUTATING-NOT-PROBED", "UNMEASURED"]);
+  assert.equal(
+    argumentScopedClasses().includes("MUTATING-NOT-PROBED"),
+    false,
+    "a DECLARATION is not argument-scoped — nothing was asked of the surface at all, so there is no argument to scope it to",
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MUTATING-NOT-PROBED — THE DECLARATION, AND WHY IT IS NOT A `classifyOutcome`
+//
+// THE CLASS THIS SECTION IS ABOUT. `youtube_comment`, `youtube_like`,
+// `youtube_subscribe`, `youtube_upload` and `youtube_playlist_add` are
+// irreversible (or bounded-but-public) writes under the operator's own logged-in
+// session, and they were deliberately never probed. With nothing in
+// `capabilities/roundtrip.json` to say so, "we chose not to publish a video" and
+// "nobody got round to it" were the same record — and the first is the SAFE one.
+//
+// WHY IT IS NOT A `classifyOutcome()` MEMBER, and this is the load-bearing
+// decision rather than a stylistic one: `classifyOutcome` is pure over a
+// MEASURED HTTP RESPONSE. This capability has none, because nothing was asked. A
+// member reachable only by actually performing the irreversible operation is a
+// rule that cannot fire without doing the thing it forbids — the "a gate that
+// cannot fire" defect in its most expensive form. So the class is produced by a
+// DECLARATION, validated by `notProbedDisposition`, and the two are separate
+// shapes that cannot be confused (asserted below, both directions).
+//
+// WHY NOT A PROSE NOTE BESIDE THE RECORD either: an absent row reads as
+// PERMISSION. That is the failure this closes.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A DECLARATION as the record writes one — the exact field set, so a change to
+ *  the shipped shape shows up here as a failing accept rather than as a
+ *  validator that quietly stopped checking something. */
+const GOOD_DECLARATION = {
+  class: "MUTATING-NOT-PROBED",
+  site: "youtube",
+  capability: "youtube_upload",
+  hazard: "irreversible-write",
+  notProbedReason: "public-irreversible-write",
+  manifestTrace: 'capabilities/youtube/manifest.json capabilities[] entry id=youtube_upload kind="action"',
+  declaredAt: "2026-10-06T16:24:37.000Z",
+  manifestKind: "action",
+} as const;
+
+test("MUTATING-NOT-PROBED: a complete declaration is ACCEPTED, and every clause it satisfied is named", () => {
+  const d = notProbedDisposition({ ...GOOD_DECLARATION });
+  assert.equal(d.ok, true, `a complete declaration was refused: ${d.refusals.join("; ")}`);
+  assert.deepEqual(d.refusals, [], "an accepted declaration carries no refusals");
+  // The pass must SAY WHY, so a green run is evidence rather than an absence of
+  // complaints — a validator that only reports failures proves nothing on success.
+  assert.ok(
+    d.satisfied.some((s) => s.includes("hazard=irreversible-write")),
+    `the satisfied clauses must name the hazard, got ${JSON.stringify(d.satisfied)}`,
+  );
+  assert.ok(d.satisfied.some((s) => s.includes('manifest kind="action"')), "the manifest trace must be part of the acceptance");
+});
+
+test("MUTATING-NOT-PROBED: classifyOutcome can NEVER derive it — there was no response to classify", () => {
+  // THE REASON this is a declaration and not a classifier member. Every shape a
+  // measurement can arrive in is fed here, including the most generous one: a
+  // perfect 2xx with a real payload. If any of them derived the class, a reader
+  // could not tell a decision from a receipt — and worse, the only way to make
+  // the gate fire would be to perform the mutation.
+  const IDLE = { busy: 0, total: 2, queued: 0 };
+  const shapes = [
+    { httpStatus: 200, answerText: "PONG", message: "", poolAtRequest: IDLE },
+    { httpStatus: 200, capabilityOk: true, resultShape: { topLevelKeys: ["ok"], rowsPath: "d", count: 1, rows: 1 }, message: "", poolAtRequest: IDLE },
+    { httpStatus: 502, message: "youtube_upload requires sign-in", poolAtRequest: IDLE },
+    { httpStatus: 0, noResponse: true, message: "", poolAtRequest: IDLE },
+    // And the sharpest one: a row whose OWN fields say it is a declaration. The
+    // classifier must still refuse, because it reads a RESPONSE and there is none
+    // — this is what stops `classifyOutcome` from ever being the thing that
+    // produces a declaration.
+    { ...GOOD_DECLARATION, httpStatus: 0, message: "public-irreversible-write", poolAtRequest: IDLE },
+  ];
+  for (const shape of shapes) {
+    const cls = classifyOutcome(shape as never).cls;
+    assert.notEqual(
+      cls,
+      "MUTATING-NOT-PROBED",
+      `classifyOutcome derived MUTATING-NOT-PROBED from ${JSON.stringify(shape).slice(0, 90)} — the declaration class must be unreachable from the classifier, or reaching it would require performing the mutation it forbids`,
+    );
+  }
+});
+
+test("MUTATING-NOT-PROBED: the declaration's precondition is DISJOINT from RETURNS-DATA's, so a mutation can never read as a read", () => {
+  const mutation = classPrecondition("MUTATING-NOT-PROBED");
+  const read = classPrecondition("RETURNS-DATA");
+  // FALSIFIER (b) in the vocabulary's own terms: the class a READ gets and the
+  // class a WRITE gets must not share a required field, or a row could satisfy
+  // both lettered sets at once.
+  for (const field of read.requiredFields) {
+    assert.equal(
+      mutation.requiredFields.includes(field),
+      false,
+      `MUTATING-NOT-PROBED requires ${String(field)}, which RETURNS-DATA also requires — a ${String(field)} field could then satisfy BOTH preconditions and youtube_upload could read as youtube_search`,
+    );
+  }
+  // …and the declaration's OWN required set is the disposition's fields, which is
+  // what makes "a decision with a named reason" the minimum that means anything.
+  assert.deepEqual(
+    [...mutation.requiredFields].sort(),
+    ["capability", "declaredAt", "hazard", "manifestTrace", "notProbedReason", "site"].sort(),
+  );
+  assert.deepEqual(declaredNotProbedPrecondition(), mutation, "the exported accessor must BE the table entry, not a copy");
+  // A declaration needs NO pool state and NO measured page, because nothing was
+  // asked — demanding them would make the class unreachable rather than stricter,
+  // which is the mistake this file's other preconditions explicitly avoid.
+  assert.equal(mutation.requiresPoolState, false, "a declaration asserts no request was issued, so there is no pool state to require");
+  assert.equal(mutation.requiresIdlePool, false, "no request, no contention");
+});
+
+test("MUTATING-NOT-PROBED: a declaration carrying a MEASURED field is REFUSED by name", () => {
+  // THE DECISIVE CLAUSE, and the one that makes "a declaration is not a
+  // measurement" a check rather than a convention. Without it a row could be
+  // probed, found wanting, and relabelled — which would turn a real measurement
+  // into a decision and quietly remove it from every gate.
+  for (const field of ["measuredAt", "httpStatus", "probeNonceMatched", "resultShape", "poolAtRequest", "daemonCommit", "doneReason", "answerChars"]) {
+    const d = notProbedDisposition({ ...GOOD_DECLARATION, [field]: field === "probeNonceMatched" ? true : "x" });
+    assert.equal(d.ok, false, `a declaration carrying ${field} was ACCEPTED — a probe-produced field must make it a measurement, not a decision`);
+    assert.ok(
+      d.refusals.some((r) => r.includes(field) && /MEASUREMENT wearing a declaration/.test(r)),
+      `the refusal for ${field} must NAME the field and say what it is: ${JSON.stringify(d.refusals)}`,
+    );
+  }
+});
+
+test("MUTATING-NOT-PROBED: an UNSPECIFIED manifest kind is a REFUSAL, never a pass", () => {
+  // The honest reading of "the manifest does not say this is an action" is "we
+  // cannot tell", and `we cannot tell` must not become permission. This is the
+  // same direction every other gate in this repo takes when a source is silent.
+  for (const manifestKind of [undefined, null, "", "   ", "read", "ui-path"]) {
+    const d = notProbedDisposition({ ...GOOD_DECLARATION, manifestKind });
+    assert.equal(d.ok, false, `manifestKind=${JSON.stringify(manifestKind)} was ACCEPTED — only the manifest's own kind:"action" may carry a declaration`);
+    assert.ok(
+      d.refusals.some((r) => r.includes("kind")),
+      `the refusal must name the manifest kind requirement: ${JSON.stringify(d.refusals)}`,
+    );
+  }
+  // …and the positive case, so the clause is not satisfied by refusing everything.
+  assert.equal(notProbedDisposition({ ...GOOD_DECLARATION, manifestKind: MANIFEST_MUTATION_MARKER }).ok, true);
+});
+
+test("MUTATING-NOT-PROBED: every reason and every hazard is a CLOSED set, and a declaration with no reason is refused", () => {
+  // A declaration with no named reason is indistinguishable from an oversight —
+  // which is the exact conflation this class exists to end — so an empty reason
+  // is a refusal, never a default.
+  for (const notProbedReason of [undefined, null, "", "   ", "n/a", "because", "we didn't want to"]) {
+    const d = notProbedDisposition({ ...GOOD_DECLARATION, notProbedReason });
+    assert.equal(d.ok, false, `notProbedReason=${JSON.stringify(notProbedReason)} was ACCEPTED — a refusal to probe with no named reason IS an oversight`);
+  }
+  for (const hazard of [undefined, null, "", "unknown", "public-irreversible-write"]) {
+    assert.equal(
+      notProbedDisposition({ ...GOOD_DECLARATION, hazard }).ok,
+      false,
+      `hazard=${JSON.stringify(hazard)} was ACCEPTED — an unclassified hazard is not a hazard statement, and "unknown" is not a member`,
+    );
+  }
+  // Both sets are finite and every member is independently acceptable, so the
+  // closed tables cannot rot into "nothing validates".
+  assert.deepEqual([...HAZARD_SCOPES].sort(), ["irreversible-write", "reversibility-unestablished-write", "reversible-write"]);
+  assert.deepEqual(
+    [...NOT_PROBED_REASONS].sort(),
+    ["credentialed-write-no-authorised-test-use", "public-irreversible-write", "public-mutation-not-measurement"],
+  );
+  for (const hazard of HAZARD_SCOPES) {
+    for (const notProbedReason of NOT_PROBED_REASONS) {
+      assert.equal(
+        notProbedDisposition({ ...GOOD_DECLARATION, hazard, notProbedReason }).ok,
+        true,
+        `the closed tables name (${hazard}, ${notProbedReason}) but no declaration can use it — a closed set nobody can file against is a gate that cannot pass`,
+      );
+    }
+  }
+});
+
+test("MUTATING-NOT-PROBED: a trace that names no manifest is refused, and a measured row is never retyped as a declaration", () => {
+  // Both halves of "traceable to the manifest, never inferred from silence".
+  for (const manifestTrace of [undefined, null, "", "youtube_upload", "the README says it is irreversible"]) {
+    const d = notProbedDisposition({ ...GOOD_DECLARATION, manifestTrace });
+    assert.equal(d.ok, false, `manifestTrace=${JSON.stringify(manifestTrace)} was ACCEPTED — a declaration must trace to the manifest entry that declares the mutation`);
+  }
+  // A MEASURED row relabelled: the refusal must say which way round the lie runs.
+  const retyped = notProbedDisposition({ ...GOOD_DECLARATION, class: "RETURNS-DATA" });
+  assert.equal(retyped.ok, false, "a RETURNS-DATA row was accepted as a declaration");
+  assert.ok(
+    retyped.refusals.some((r) => /retyped as a declaration/.test(r)),
+    `the refusal must name the relabelling hazard: ${JSON.stringify(retyped.refusals)}`,
+  );
+  // …and a missing date: a declaration that cannot be aged out is a permanent one.
+  assert.equal(notProbedDisposition({ ...GOOD_DECLARATION, declaredAt: undefined }).ok, false);
+  assert.equal(notProbedDisposition({ ...GOOD_DECLARATION, declaredAt: "last tuesday" }).ok, false);
+});
+
+test("MUTATING-NOT-PROBED: the shipped record's declarations are the SHAPE the validator accepts, and none of them carries a measured field", () => {
+  // THE HONESTY PROOF, read off the shipped file rather than off this test's own
+  // fixture: a green validator case proves nothing if the published record does
+  // not use it. Every declaration in `capabilities/roundtrip.json` is read here,
+  // paired with the INSTALLED manifest's own kind, and must validate — and every
+  // OTHER row in the record must not be one.
+  const record = JSON.parse(readFileSync(resolve(process.cwd(), "capabilities/roundtrip.json"), "utf8")) as {
+    rows: Record<string, unknown>[];
+  };
+  const declarations = record.rows.filter((r) => r.class === "MUTATING-NOT-PROBED");
+  assert.ok(
+    declarations.length > 0,
+    "capabilities/roundtrip.json carries NO MUTATING-NOT-PROBED declaration — the class is unexercised in the shipped record, so a green run here would prove nothing about it",
+  );
+  for (const row of declarations) {
+    const site = String(row.site);
+    const manifest = JSON.parse(readFileSync(resolve(process.cwd(), "capabilities", site, "manifest.json"), "utf8")) as {
+      capabilities: { id: string; kind?: string }[];
+    };
+    const entry = manifest.capabilities.find((c) => c.id === String(row.capability));
+    assert.ok(entry !== undefined, `${site}/${String(row.capability)} is declared in the record but its manifest declares no such capability`);
+    const d = notProbedDisposition({ ...row, manifestKind: entry!.kind });
+    assert.equal(d.ok, true, `${site}/${String(row.capability)} carries a declaration the shipped validator REFUSES: ${d.refusals.join("; ")}`);
+    assert.equal(
+      (NOT_PROBED_REASONS as readonly string[]).includes(String(row.notProbedReason)),
+      true,
+      `${site}/${String(row.capability)} declares reason ${JSON.stringify(row.notProbedReason)}, outside the closed set`,
+    );
+  }
+  // Every MEASURED row keeps its provenance, so the two shapes are not merely
+  // distinguishable in principle: a reader can tell them apart with one field.
+  for (const row of record.rows.filter((r) => r.class !== "MUTATING-NOT-PROBED")) {
+    assert.notEqual(row.provenance, "declared", `${String(row.site)}/${String(row.capability)} is a ${String(row.class)} row carrying provenance=declared — only a declaration may claim that provenance`);
+  }
 });
