@@ -1,0 +1,9 @@
+In /home/me/Documents/projects/ui2api, READ ONLY (do not edit any file, do not run the test suite). I am changing src/prompt/pool.ts: (1) sweep() will reclaim BUSY workers whose busySince is older than a derived bound (busyWatchdogMs, default = floor(requestTimeoutMs*0.75), requestTimeoutMs default 300000, env UI2API_REQUEST_TIMEOUT_MS) and I will add additive fields to the exported SweepReport interface (wedgedReclaimed:number, wedgedSites:string[]); (2) acquire() will refuse to grow ONE site past a per-site cap derived from max as max(1, ceil(max/2)) — exceeding it parks the request in the bounded waiter queue instead of spawning; (3) waiterTimeoutMs becomes derived/clamped strictly below the request timeout; PoolOptions gains optional requestTimeoutMs / busyWatchdogMs / perSiteMax seams (NO new env knobs).
+
+Your task, answer only these questions with exact file:line citations and quoted code:
+A) Which test files under test/ read the pool at all (grep `prompt/pool.js` and `new ChatPool`) and what EXACT assertions do they make that could be affected by the three changes above — especially on `.workers.length`, `spawn` call counts, waiter queueing, acquire() at max=1 or max=2, /status shape, SweepReport fields, `note` strings, and the `perSite` object. List per file: assertion + line.
+B) Which files in src/ or scripts/ consume ChatPool's `status`, `SweepReport`, or the pool refusal strings — exact file:line and what they read, so I know which fields are shape-critical.
+C) Does any existing test or source file pin the number 240000 / 240_000 (waiterTimeoutMs) or assert waiterTimeoutMs < requestTimeoutMs? file:line + quote.
+D) Does any test assert the exact set of keys of PoolStatus or SweepReport (deepStrictEqual on a status object)? file:line + quote.
+
+Return a terse structured report (A/B/C/D), no prose padding, no recommendations beyond citing what exists.

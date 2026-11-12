@@ -1,0 +1,81 @@
+You are an L1 goal-agent in the ui2api repo at /home/me/Documents/projects/ui2api. You own EXACTLY ONE goal (GOAL 161) end to end. Do not expand into a neighbour's goal, do not re-decide the goal, and do not spawn further subagents unless the work is itself parallel-shaped.
+
+## THE GOAL (the operator's OWN decisive test, which has no gate at all)
+
+The operator's test, quoted in the goals index: *"can a consumer be added with zero knowledge of ui2api?"* That test has NO gate anywhere in this repo. The mission is that other AI agents connect to these sites through this service; a consumer that must know ui2api's internals is not a consumer, it is a co-implementor.
+
+GOAL 161: the consumer-facing surface leaks ui2api's internals, and nothing measures the leak. The worst measured leaks are:
+- `GET /capabilities?site=&account=` REFUSES without a vault identity — a consumer asking a legitimate question about a capability is answered with a vault/account error, which is an implementation concept leaking into a capability question.
+- `POST /capability/<site>` leaks the DOM layer through a free-text `capability` name — a consumer must name an internal capability string, and a wrong one falls through to an internal branch instead of a named "no such capability" refusal.
+
+## READ THIS FIRST (the existing precedent)
+
+`.brain/parked-gates/abstraction-leak-truth.test.ts` — a PARKED gate. Read it before writing anything. It exists because this leak was found once and the gate was parked rather than shipped. Establish WHY it was parked: if it fails because the leak is real, that is this goal's work. If it fails for a mechanical reason (a stale fixture, a moved import, a renamed symbol), that is also this goal's work but a different one — say which, plainly, in your report. Do not simply un-park it and declare victory.
+
+Also read: docs/ONBOARDING.md and README.md (what a consumer is told today), and the routes in src/prompt/http.ts for `/capabilities`, `/capability/`, `/registry`, `/v1/models`, `/v1/chat/completions`.
+
+## SUCCESS CRITERIA (all five are required)
+
+1. THE LEAK IS NAMED AS A CLOSED SET, and the two named leaks above are IN it, with the exact current behaviour quoted from a command that ran (not from prose). If you find a leak that is worse than either, rank it first and say why.
+2. A HERMETIC GATE asserts the closed set holds, so a future edit that reintroduces any known leak fails the suite. It must be RED on at least one current leak BEFORE the fix — proven by mutation or by showing the pre-fix code fails it. A gate that has never been red is a pin nobody reads.
+3. THE FIX IS AT THE SEAM, not at the caller. For `/capabilities?site=&account=`: a consumer asking about a capability must get a capability answer; an unknown/withheld account must produce a NAMED refusal that names the ACCOUNT, not one that names the vault internals. For `POST /capability/<site>`: an unknown capability name must produce a named `unknown capability "<name>" for "<site>"; available: [...]` refusal, not an internal fallthrough. Choose the exact wording and name your reasoning.
+4. **THE CONSUMER SURFACE IS DOCUMENTED AS A CONTRACT, with the leak list in the doc.** A consumer should be able to read ONE document and know exactly what the surface promises, what it refuses and why, and what it never exposes (vault paths, DOM selectors, internal class names, cookie/token material). The doc must not contradict the code — and if a claim in README/ONBOARDING is now false because of this goal's change, fix the claim.
+5. Gates: `npx tsc --noEmit` 0, `npm run typecheck` 0, `npm run build` 0, targeted tests green, `check:verbatim` + `check:verbatim:goals` OK.
+
+## HONESTY CONSTRAINTS (binding)
+
+- **NEVER WIDEN THE AUTH SURFACE TO FIX A LEAK.** If the tempting fix is "let anyone query any account", that is exactly the wrong fix: it trades a leak for a credential boundary failure. An unauthenticated consumer asking about another user's account must still be refused. Fix the WORDING and the SHAPE of the refusal, not the permission.
+- No secrets, ever: no cookie, token, snapshot path, prompt or answer text in a refusal message, in a doc, or in a test fixture. This repo has an existing no-secrets pin (`test/status-honesty.test.ts`) — match its posture.
+- A refusal that names MORE than it should is still a leak. A refusal that names LESS than it should is the "silent failure" defect this whole project is fighting — the middle is: name the thing the caller can act on, leak nothing else.
+- If you cannot prove a leak is real, SAY SO and do not "fix" it. A named unproven is honest; a confident guess is the defect this goal exists to kill.
+
+## LIVE-WORK BOUND
+
+- The deployed daemon is at 127.0.0.1:9797. You MAY make a SMALL number of bounded READ-ONLY GET requests (e.g. `/capabilities?site=gemini`, `/registry`, `/v1/models`, `/capability/<site>` with a deliberately unknown capability name) to observe the CURRENT leak text. Keep it to at most 8 requests, one at a time, each behind `timeout -k 5 30`.
+- DO NOT POST a real chat/capability request that drives a browser — that can hit a real logged-in account. You do not need it to measure a refusal shape.
+- Do NOT restart the daemon, do NOT kill workers, do NOT modify anything under /opt/ui2api, do NOT touch data/ or the vault.
+- Live observation is OPTIONAL; the hermetic gate is the deliverable.
+
+## FILES
+
+- You own: `.brain/parked-gates/abstraction-leak-truth.test.ts` (moving it into the live gate set is expected IF it becomes green — explain the move in your report), any NEW gate test file for the closed leak set, src/prompt/http.ts ONLY in the specific route handlers you must change (name them), and the consumer-facing doc you land.
+- You must NOT edit capabilities/model-verification.json, src/prompt/verification-class.ts, src/prompt/registry.ts, src/prompt/openai.ts, test/model-verification-consistent.test.ts, test/verification-class.test.ts, test/model-answer-surface-gate.test.ts, src/runtime/dom-primitives.ts, src/prompt/driver.ts, capabilities/v0/profile.json, capabilities/venice/profile.json — a sibling agent is editing those RIGHT NOW. Read them; do not write them.
+- NOTE: src/prompt/http.ts is on nobody's edit list this wave, but read it before editing — GOAL 159 committed changes to it and they are load-bearing.
+
+## HARD OPERATING RULES
+
+- EVERY command gets a real timeout sized to its real expected duration. Exit 124 is a NAMED FAILURE you report, never a silent retry loop.
+- Run TARGETED test files, not `npm run test:unit` (a sibling agent is running tests concurrently; the full suite is CI's lane).
+- SHARED WORKTREE: agents share this one checkout. Do NOT run `git add -A`, do NOT run `git commit`, do NOT run `git checkout`/`git stash`/`git restore` on anything you did not write. Leave your work in the tree and report the exact file list.
+- Before editing any file, read it. Do not rewrite a file wholesale to make a small change.
+- ADD NO COMMENTS unless the code genuinely cannot be read without them — where a comment explains a HONESTY or a SECURITY rule, write prose that names the reason.
+- Follow AGENTS.md. Never fabricate a verification, a test pass, or a measurement.
+
+## DELIVER, in your final message
+
+1. Why the parked gate was parked — the mechanical truth, not a guess.
+2. The closed leak set, ranked, each with the exact current behaviour quoted from a command that ran.
+3. The RED-then-GREEN evidence for criterion 2.
+4. The exact refusal wording you landed for each fixed leak, and your reasoning for choosing it.
+5. The consumer-facing contract doc you landed, and any README/ONBOARDING claim you corrected.
+6. The exact commands you ran and their real output lines (`# pass`, `# fail`, tsc exit code).
+7. The exact list of files you changed.
+8. Anything you could NOT prove, named plainly.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+
+Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.

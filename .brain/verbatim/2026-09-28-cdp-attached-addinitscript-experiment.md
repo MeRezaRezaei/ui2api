@@ -1,0 +1,14 @@
+You are CHILD LEVEL L2. You owe EXACTLY the experiment below and nothing else: do not re-plan, do not widen scope, do not spawn further agents, do not touch any file outside the ones named. Repo: /home/me/Documents/projects/ui2api (TypeScript, playwright already in node_modules; run TS with `npx tsx`).
+
+GOAL (the single most valuable measurement in a larger investigation): determine by EXPERIMENT whether Playwright's `context.addInitScript(...)` actually reaches pages in a browser ATTACHED over CDP (`chromium.connectOverCDP("http://127.0.0.1:9222")`), compared with a browser this process LAUNCHES.
+
+DO THIS:
+1. Write ONE script at /tmp/codeg-acp/1043498-9fa7238a/opencode/exp1-cdp-initscript.ts (temp dir, NOT in the repo).
+2. Experiment A (CDP-ATTACHED): `chromium.connectOverCDP("http://127.0.0.1:9222")`. Use an EXISTING context from `browser.contexts()[0]` (CDP-attach gives no new context) and, in a fresh incognito-like page, add an init script to that context that sets `localStorage.setItem("UI2API_PROBE_MARKER","landed-1")` and a `window.__UI2API_PROBE__=1` flag. Navigate to a harmless origin (use `about:blank`-free real origin, e.g. `https://example.com/`; if network is blocked use a `data:`/local file alternative and SAY SO). Then read back: `localStorage.getItem("UI2API_PROBE_MARKER")` and `window.__UI2API_PROBE__`. Report the marker value or its ABSENCE explicitly. Also try `page.addInitScript(...)` (page-scoped) and report separately whether that one lands.
+3. Experiment B (LAUNCHED): `chromium.launch({ headless: true })`, new context, same init script, same read-back. Report the marker.
+4. Also test the ordering claim: does the init script run BEFORE the page's own script (evaluate a marker written by a page script and compare timestamps/order). Report simply yes/no.
+5. Close ONLY what you opened: close the page you created, and for the attached case do NOT call browser.close() on the attached connection in a way that kills Chrome 152 — detach/close the connection object only. Verify with `curl -s http://127.0.0.1:9222/json/version` afterwards that the browser is still alive.
+
+HARD RULES: every shell command must be wrapped in `timeout -k 5 <seconds>` (use 120 for the script run). Write nothing into the repo working tree, nothing into `data/`. Do NOT log into any site, do NOT change site state, do NOT restart services, do NOT run git add/commit, do NOT run deploy.sh. Do not run the test suite.
+
+REPORT BACK (plain text, this is all I get): for each experiment the exact marker value or "ABSENT", the launch/attach difference (if any), whether page-scoped addInitScript differs from context-scoped, and the single-sentence answer "addInitScript reaches CDP-attached pages: YES/NO". Quote the evidence lines. If the attached context has pre-existing init scripts or the page was already open, say so — that is itself a finding.

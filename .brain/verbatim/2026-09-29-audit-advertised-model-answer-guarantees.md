@@ -1,0 +1,14 @@
+READ-ONLY investigation in repo /home/me/Documents/projects/ui2api. Do NOT edit, do NOT commit, do NOT run the full test suite, do NOT restart services, do NOT write to data/.
+
+CONTEXT: We suspect `GET /v1/models` advertises 22 models, but only a subset can actually ANSWER a chat request. The user's framing: "The existing gates check that every advertised id is ACCEPTED by /v1/chat/completions (not 404 unknown_model) — which is a routing check, not a working check."
+
+YOUR JOB: inventory EXACTLY what the existing test suite already guarantees about the advertised model list, and judge whether a NEW hermetic gate `test/model-actually-answers.test.ts` is possible.
+
+Do this:
+1. Find every test that touches the advertised model list or /v1/models or defaultChatProfiles. Likely candidates: test/chat-surface-merge.test.ts, test/capability-dispatch*.test.ts, test/doc-numbers-truth.test.ts, test/cli-claims.test.ts, test/gate-wiring.test.ts, test/assertions-are-counted.test.ts, test/chat*.test.ts, anything grepping for "v1/models" or "defaultChatProfiles". Use grep across test/.
+2. For each, quote the actual assertion and state precisely what it proves. Classify each as: ROUTING (id is accepted / not 404), SHAPE (response has right fields), or WORKING (a real answer is produced).
+3. Find how existing tests handle the network/browser problem. Is there a mock/fake page harness? Look at test/helpers/, test/fixtures/, and any fake driver. Can a test make a ChatDriver "answer" WITHOUT a real browser? Quote the seam. This determines whether a hermetic "actually answers" gate is possible at all.
+4. Look for any EXISTING per-model verification record in the repo — a dated JSON/markdown listing which models were live-verified, or a manifest `verified`/`verifiedAt` field on disk. Check capabilities/*/manifest.json, capabilities/*/session.lock.json, capabilities/*/metadata.json, and any docs/*.md. Report EXACTLY what exists on disk today: is there a machine-readable dated verification record, or is verification only prose in docs/AGENTS.md? Quote real fields from real files (e.g. `ls capabilities/ | head -40` then read 2-3 manifests).
+5. Report how `test/doc-numbers-truth.test.ts` and `test/ci-contract-knob-cites.test.ts` are structured — they are described as gates that compare a doc/table against DERIVED truth. I want to know the established PATTERN for "a checked-in record must be consistent with derived truth", so a new gate can follow house style. Quote their structure (describe/test shape, how they read the table, how they fail).
+
+Deliver: (a) a table of existing gates with classification ROUTING/SHAPE/WORKING and file:line; (b) a clear yes/no on hermetic feasibility for an "actually answers" gate, with the evidence; (c) what machine-readable verification records exist on disk RIGHT NOW (with real quoted fields) or an explicit statement that none exist; (d) the house pattern for a consistency gate, quoted.
