@@ -1428,10 +1428,47 @@ export class ChatPool {
          returned before anything else in this sweep is considered. */
       const wedgedReclaimed = await this.reclaimWedgedWorkers();
       const wedgedSites = wedgedReclaimed.sites;
+      /* GOAL 173 — the IDLE PROBE PHASE OVERLAPS.
+         Measured before this change, in test/pool-sweep-probe-concurrency.test.ts
+         on a fixture of four healthy pages and one unreachable one: the probes
+         were strictly serial, so the sweep cost the SUM of N round-trips and,
+         worse, the sum of N x WORKER_PROBE_TIMEOUT_MS for the unreachable pages
+         — one 5s bound paid AT A TIME. The sweep is `sweeping`-guarded and its
+         own interval is DEFAULT_REAPER_INTERVAL_MS (30s), so a pool holding a
+         couple of wedged pages stalled the reaper for a multiple of its own
+         tick and the next sweep could not even begin.
+
+         The fix is deliberately confined to the PROBES. What is NOT changed:
+           - the watchdog above still runs FIRST and still closes sequentially,
+           - each probe keeps its OWN WORKER_PROBE_TIMEOUT_MS race inside
+             probeWorkerHealth, so one wedged page is still bounded at 5s — it
+             is now paid CONCURRENTLY with the others, not added to them,
+           - eviction, `driver.close()`, `drain()` and every counter stay in
+             WORKER ORDER below, and each worker is still evicted exactly once
+             (the snapshot is taken once, and identity filtering is unchanged),
+           - `isWorkerUsable` is the SAME call, awaited inside the per-worker
+             closure, so `w.health` is still recorded per worker as it goes.
+
+         The snapshot is taken BEFORE the probes start, which is what the
+         sequential loop effectively did by iterating its own copy. The
+         `if (w.busy) continue` below is therefore the SAME skip the serial
+         loop made, lifted into a selection pass so the probes themselves can
+         overlap: a busy page is still never probed and never evicted, which
+         `test/worker-health-correlation.test.ts` pins by this exact line and
+         `test/pool-sweep-probe-concurrency.test.ts` proves by observation. */
+      const idle: PoolWorker[] = [];
       for (const w of [...this.workers]) {
         if (w.busy) continue; // in use: never probed or evicted mid-request (the watchdog above owns that case)
-        checked++;
-        const usable = await isWorkerUsable(w);
+        idle.push(w);
+      }
+      checked = idle.length;
+      const probed = await Promise.all(
+        idle.map(async (w) => {
+          const usable = await isWorkerUsable(w);
+          return { w, usable };
+        }),
+      );
+      for (const { w, usable } of probed) {
         w.checkedAt = new Date().toISOString();
         if (usable) continue;
         evicted++;

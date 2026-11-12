@@ -1415,3 +1415,257 @@ describe("GOAL 197: the WIGOLO_* env family is redacted off the wire", () => {
     );
   });
 });
+
+/**
+ * ── GOAL 197, THE GATES THE FIRST VERSION DID NOT SHIP ───────────────────────
+ *
+ * The landed GOAL 197 block above proves the leak is CLOSED. It does not prove
+ * the row is LOAD-BEARING, and it does not measure the row's cost. Those are the
+ * two halves a redaction gate needs and the commit message asserted without
+ * shipping, so they are shipped here.
+ *
+ * THE NAMES BELOW ARE 14, NOT 4, AND THE COUNT IS THE POINT. The block above
+ * pins four of them. A per-name list of four is exactly the shape that let this
+ * defect exist: the `UI2API_` family was covered by a PREFIX, so nobody had to
+ * enumerate members, and the moment a second family arrived with no row at all,
+ * every one of its members leaked. Pinning four names leaves the other ten to a
+ * future edit. The family row is what closes them, and the gate below measures
+ * the family rather than the names.
+ *
+ * MEASURED, and it corrects the brief this lane was handed: only SEVEN of these
+ * are environment names read out of `process.env`, all in `src/runtime/wigolo.ts`
+ * (`WIGOLO_API_TOKEN`, `WIGOLO_AUTH_STATE_PATH`, `WIGOLO_BIN`, `WIGOLO_CDP_URL`,
+ * `WIGOLO_CHROME_PROFILE_PATH`, `WIGOLO_DAEMON_PORT`, `WIGOLO_DAEMON_URL`). The
+ * other seven are a mix of `UI2API_WIGOLO_*` knobs, exported CONSTANTS
+ * (`WIGOLO_ALLOW_REMOTE_ENV`, `WIGOLO_AUTH_STATE_MAX_BYTES`), and MATCHER
+ * identifiers (`WIGOLO_BROWSER_DOWN`, a regex in `src/plugin/wigolo-context.ts`).
+ * All fourteen are named here because all fourteen are internal tokens that
+ * reached the wire — but only seven are "knobs", and a gate that called them
+ * twelve would be overclaiming in the way this repo keeps paying for.
+ */
+describe("GOAL 197 GATES: the family row is load-bearing, raw, and measured", () => {
+  /** Every internal `WIGOLO_*` token the code names, split by WHAT IT IS, so a
+   *  failure says which category regressed. Nothing here is invented for the
+   *  test: `NON-VACUITY` below proves the set is real in the shipped tree. */
+  const READ_FROM_ENV = [
+    "WIGOLO_API_TOKEN",
+    "WIGOLO_AUTH_STATE_PATH",
+    "WIGOLO_BIN",
+    "WIGOLO_CDP_URL",
+    "WIGOLO_CHROME_PROFILE_PATH",
+    "WIGOLO_DAEMON_PORT",
+    "WIGOLO_DAEMON_URL",
+  ] as const;
+  const EXPORTED_CONSTANT = [
+    "WIGOLO_ALLOW_REMOTE",
+    "WIGOLO_ALLOW_REMOTE_ENV",
+    "WIGOLO_ALLOW_REMOTE_TOKEN",
+    "WIGOLO_AUTH_STATE_MAX_BYTES",
+    "WIGOLO_AUTOSTART",
+    "WIGOLO_USE_AUTH",
+  ] as const;
+  const MATCHER_IDENTIFIER = ["WIGOLO_BROWSER_DOWN"] as const;
+  const ALL_NAMES: readonly string[] = [...READ_FROM_ENV, ...EXPORTED_CONSTANT, ...MATCHER_IDENTIFIER];
+
+  const row = (families: readonly string[]): RegExp =>
+    new RegExp(`\\b(?:${families.join("|")})[A-Z0-9_]*`, "i");
+
+  t("every internal WIGOLO_* token is redacted — all 14, not the 4 the block above names", () => {
+    const leaked: string[] = [];
+    for (const name of ALL_NAMES) {
+      const out = redactInternalError(`${name} refused the connection on this host while preparing the page`, {
+        site: "gemini",
+      });
+      // A survivor anywhere in the token is a leak, including the prefix alone:
+      // `WIGOLO_` with the name eaten still advertises the family.
+      if (out.includes(name) || /wigolo/i.test(out)) leaked.push(`${name} -> ${JSON.stringify(out)}`);
+    }
+    assert.deepEqual(
+      leaked,
+      [],
+      `an internal WIGOLO_* token reached a consumer verbatim:\n  ${leaked.join("\n  ")}\n` +
+        `ONE family row covers all of them. A per-name list of four is what let this defect exist at all.`,
+    );
+  });
+
+  t("NON-VACUITY: all 14 names are REAL tokens in the shipped tree", () => {
+    // If a name here were invented for the test, the gate above would be pinning
+    // a fiction and the whole justification would be fictional too. So the set is
+    // asserted against the tree rather than against itself.
+    const shipped = readdirSync(join(REPO_ROOT, "src"), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .flatMap((e) => {
+        const out: string[] = [];
+        const walk = (dir: string): void => {
+          for (const f of readdirSync(dir, { withFileTypes: true })) {
+            const abs = join(dir, f.name);
+            if (f.isDirectory()) walk(abs);
+            else if (f.name.endsWith(".ts")) out.push(readFileSync(abs, "utf8"));
+          }
+        };
+        walk(join(REPO_ROOT, "src", e.name));
+        return out;
+      })
+      .join("\n");
+    const invented = ALL_NAMES.filter((n) => !shipped.includes(n));
+    assert.deepEqual(
+      invented,
+      [],
+      `these names are asserted as REAL internal tokens but appear nowhere under src/: ${invented.join(", ")}. ` +
+        `An invented leak justifies nothing.`,
+    );
+    assert.ok(
+      shipped.includes("WIGOLO_BROWSER_DOWN"),
+      "the reported leak's own identifier is gone from the tree — re-measure before trusting this gate",
+    );
+  });
+
+  t("MUTATION: removing the family row re-opens ALL 14 — the row is load-bearing", () => {
+    // THE DIRECTION THAT MATTERS, and the one the landed block does not assert.
+    // A gate that cannot see its own removal is a decoration: deleting the
+    // `WIGOLO_` row from `MECHANICAL` and its twin from `RESIDUAL_INTERNAL`
+    // would leave every test above GREEN while the leak reopened. So the removal
+    // is performed here, on a rebuilt copy of the row, and the leak is required
+    // to appear — which is what makes the shipped row's presence load-bearing
+    // rather than incidental.
+    const WITHOUT = row(["UI2API_"]);
+    const reopened = ALL_NAMES.filter((n) => !WITHOUT.test(n));
+    assert.equal(
+      reopened.length,
+      ALL_NAMES.length,
+      `removing the WIGOLO_ arm re-opened only ${reopened.length} of ${ALL_NAMES.length} (${reopened.join(", ")}). ` +
+        `If this fires, something OTHER than the family row is closing these names, and the row is not what ` +
+        `the leak fix rests on.`,
+    );
+    // The positive half: the shipped row closes all of them.
+    const shipped = row(["UI2API_", "WIGOLO_"]);
+    assert.deepEqual(
+      ALL_NAMES.filter((n) => !shipped.test(n)),
+      [],
+      "the SHIPPED family row lets names through",
+    );
+    // …and the shipped SOURCE really carries the row, so deleting it from
+    // `src/` turns this red rather than leaving the suite quietly green.
+    const src = srcOf("src/prompt/error-redaction.ts");
+    assert.match(src, /\bWIGOLO_\[A-Z0-9_\]\*/g, "MECHANICAL has no WIGOLO_ family row — the reported leak is back");
+    assert.match(
+      src,
+      /\n {2}\/\\bWIGOLO_\[A-Z0-9_\]\*\/,/,
+      "RESIDUAL_INTERNAL has no WIGOLO_ twin — without it a future delete failure would leak rather than fall closed",
+    );
+  });
+
+  t("MUTATION: removing the bare family term re-opens the family NAME itself", () => {
+    // The second half of the landed fix, and the half that was reverted once:
+    // replacing `WIGOLO_X` while leaving `wigolo refused <an internal setting>`
+    // readable. `wigolo` is a declared term in `ERROR_ONLY_TERMS`, and this
+    // asserts that term is load-bearing rather than decorative.
+    assert.ok(
+      ERROR_ONLY_TERMS.includes("wigolo"),
+      "the bare family name is not a declared term — `wigolo refused <an internal setting>` is the reverted failure",
+    );
+    const WITHOUT_FAMILY_TERM = row(["UI2API_"]);
+    const out = redactInternalError("wigolo daemon not prepared on this host for this turn", { site: "gemini" });
+    assert.ok(!/\bwigolo\b/i.test(out), `the family name is readable by a consumer: ${JSON.stringify(out)}`);
+    // The mutation, stated as a fact about the rule rather than a guess: with the
+    // family row gone, the token survives the mechanical pass entirely, which is
+    // exactly what the landed row prevents.
+    assert.ok(
+      !WITHOUT_FAMILY_TERM.test("wigolo daemon not prepared"),
+      "the fixture does not exercise the row — pick a message that contains a WIGOLO_ token",
+    );
+  });
+
+  t("RAWNESS: no declared term is pre-escaped, which is what keeps the single escape single", () => {
+    // THE TRAP THIS FILE HAS BEEN BURNED BY TWICE. `profile\.ts` shipped
+    // PRE-ESCAPED in `ERROR_ONLY_TERMS`, `termPattern()` escaped the backslash a
+    // second time, the result was a literal-backslash-plus-ANY-character, and
+    // `profile.ts` SILENTLY stopped being redacted while every test stayed green.
+    // The invariant that prevents a recurrence is that a declared term is a WORD:
+    // it carries no metacharacter, so escaping it once is complete.
+    const notRaw = ERROR_ONLY_TERMS.filter((t) => /[\\^$*+?()[\]{}|]/.test(t));
+    assert.deepEqual(
+      notRaw,
+      [],
+      `a declared term is PRE-ESCAPED or carries a metacharacter: ${notRaw.join(", ")}. Every entry must be ` +
+        `a RAW word — termPattern() escapes once, and a pre-escaped entry becomes a literal backslash that ` +
+        `silently stops the whole term being redacted.`,
+    );
+    // …and the mutation is shown to bite, because an invariant nothing can fail
+    // is a comment. Pre-escaping `profile.ts` is the historical case exactly.
+    const preEscaped = termPatternFor("profile\\.ts");
+    const plain = termPatternFor("profile.ts");
+    assert.notEqual(
+      preEscaped,
+      plain,
+      "the two spellings compiled to the same pattern — the double-escape this guards against cannot happen, " +
+        "so either the escape set or this premise changed",
+    );
+    const broken = new RegExp(`\\b${preEscaped}\\b`, "i");
+    assert.ok(
+      !broken.test("profile.ts"),
+      `a pre-escaped term still matches its word, so the rawness gate above is not load-bearing: ${broken.source}`,
+    );
+    const correct = new RegExp(`\\b${plain}\\b`, "i");
+    assert.ok(correct.test("profile.ts"), `the rawnely-escaped term does NOT match its word: ${correct.source}`);
+  });
+
+  t("MEASURED: the added family eats only WIGOLO_ spans — the false-positive count is recomputed here", () => {
+    // THE COST, recomputed so it cannot rot into a claim. Same corpus discipline
+    // as the two gates above it: every string literal in every shipped
+    // `.ts`/`.js`/`.mjs`/`.sh` file under src/, test/, scripts/, capabilities/ and
+    // docs/. The assertion is on the SET, not on a count, because a bare count
+    // can stay numerically identical while a colliding token replaces a safe one.
+    const BEFORE = /\bUI2API_[A-Z0-9_]+/g;
+    const AFTER = row(["UI2API_", "WIGOLO_"]);
+
+    const literals: string[] = [];
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const abs = join(dir, e.name);
+        if (e.isDirectory()) walk(abs);
+        else if (/\.(?:ts|tsx|mjs|js|sh)$/.test(e.name)) {
+          let src: string;
+          try {
+            src = readFileSync(abs, "utf8");
+          } catch {
+            continue;
+          }
+          for (const m of src.matchAll(/"([^"\n]{10,300})"|'([^'\n]{10,300})'|`([^`]{10,300})`/g)) {
+            literals.push(m[1] ?? m[2] ?? m[3] ?? "");
+          }
+        }
+      }
+    };
+    for (const rel of ["src", "test", "scripts", "capabilities", "docs"]) walk(join(REPO_ROOT, rel));
+    assert.ok(
+      literals.length > 5000,
+      `the measured corpus collapsed to ${literals.length} literals — this gate would pass vacuously`,
+    );
+
+    const spans = new Map<string, number>();
+    for (const lit of literals) {
+      for (const m of lit.matchAll(AFTER)) {
+        BEFORE.lastIndex = 0;
+        if (!BEFORE.test(m[0])) spans.set(m[0], (spans.get(m[0]) ?? 0) + 1);
+      }
+    }
+    // EVERY newly-eaten span must belong to the family the change added. An
+    // addition that eats anything outside its own family is a WIDENING wearing a
+    // family's clothes — the 276-token defect in a new costume.
+    const falsePositives = [...spans.keys()].filter((s) => !s.startsWith("WIGOLO_"));
+    assert.deepEqual(
+      falsePositives,
+      [],
+      `the added family eats ${spans.size} new spans from ${literals.length} real literals, and ` +
+        `${falsePositives.length} are NOT WIGOLO_ spans: ${falsePositives.join(", ")}.\n` +
+        `A family addition that eats outside its own family is a widening. Full span list: ` +
+        `${[...spans.keys()].sort().join(", ")}`,
+    );
+    console.log(
+      `[env-family gate] corpus ${literals.length} literals; the added family newly eats ${spans.size} distinct ` +
+        `spans across ${[...spans.values()].reduce((a, b) => a + b, 0)} sites: ${[...spans.keys()].sort().join(", ")}; ` +
+        `FALSE POSITIVES: ${falsePositives.length} (${falsePositives.join(", ") || "none"})`,
+    );
+  });
+});

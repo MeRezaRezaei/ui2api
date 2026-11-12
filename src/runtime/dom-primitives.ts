@@ -317,6 +317,12 @@ export async function awaitAnswerFromReads(
 }> {
   const { timeoutMs = 30000, stableMs = 1800, pollMs = 400 } = opts;
   const t0 = Date.now();
+  // Floor for the deadline-aware tail sleep below. A read is a CDP round trip,
+  // so the sleep between reads must never collapse to ~0: at some point the
+  // read costs more wall-clock than the quantisation overshoot being removed.
+  // 25ms is ~6% of the shipped pollMs=400 and keeps the tail cheap without
+  // ever turning into a spin.
+  const TAIL_READ_FLOOR_MS = 25;
 
   // One bounded read. `null` means "did not come back inside the remaining
   // budget". A REJECTION is not swallowed - it propagates exactly as before,
@@ -372,7 +378,36 @@ export async function awaitAnswerFromReads(
     if (!region) break;
     state = stepAnswerPoll(state, region, base, Date.now(), stableMs);
     stable = state.doneReason === "stable";
-    if (!stable) await new Promise((r) => setTimeout(r, pollMs));
+    if (!stable) {
+      // DEADLINE-AWARE TAIL SLEEP (readback-overhead lane).
+      //
+      // The flat `pollMs` sleep made the loop test "has the fresh text been
+      // unchanged for `stableMs`?" only once per poll tick, so the verdict
+      // landed at `lastChange + stableMs` rounded UP to the next tick: a
+      // deterministic E[pollMs/2] (measured mean ~200ms, worst ~400ms at the
+      // shipped pollMs=400) of pure quantisation overshoot on EVERY ask, paid
+      // entirely by us after the site had already stopped generating.
+      //
+      // Clamping the tail sleep to the stability deadline removes that
+      // overshoot. SAFETY, argued not asserted: `stepAnswerPoll` decides purely
+      // from timestamps — it never inspects how long the loop slept — so the
+      // sleep length can change only the NUMBER of reads, never `text` and
+      // never `doneReason`. Reading MORE often near the tail is strictly no
+      // less safe: a change the site emits is observed sooner, so `lastChange`
+      // is re-stamped from a more accurate point, and "stable" still requires
+      // `stableMs` of genuine silence either way. No gate is weakened, and no
+      // exported signature changes.
+      //
+      // The floor keeps this from degenerating into a hot read loop: a read is
+      // a CDP round trip, so a sub-millisecond spin would make the read cost
+      // worse than the overshoot it removes. Before any progress there is no
+      // stability deadline to aim at, so the full `pollMs` is still honoured.
+      const tailFloorMs = Math.min(pollMs, TAIL_READ_FLOOR_MS);
+      const untilStableCheck =
+        state.madeProgress ? state.lastChange + stableMs - Date.now() : pollMs;
+      const sleepMs = Math.max(tailFloorMs, Math.min(pollMs, untilStableCheck));
+      if (sleepMs > 0) await new Promise((r) => setTimeout(r, sleepMs));
+    }
   }
   const text = state.maxFresh.trim();
   let doneReason = state.doneReason;
