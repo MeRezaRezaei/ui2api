@@ -489,7 +489,11 @@ export class DuckduckgoCapabilities {
       if (enable) {
         const toolsOpened = await page
           .evaluate(() => {
-            const b = Array.from(document.querySelectorAll("button")).find((x) => (x as HTMLElement).innerText?.trim() === "Tools");
+            const b = Array.from(document.querySelectorAll("button")).find((x) => {
+              const t = (x as HTMLElement).innerText?.trim() ?? "";
+              const a = x.getAttribute("aria-label") ?? "";
+              return t === "Tools" || a === "Tools";
+            });
             if (b) {
               (b as HTMLElement).click();
               return true;
